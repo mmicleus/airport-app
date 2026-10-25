@@ -7,7 +7,7 @@ import { TrackingService } from './tracking.service';
 
 
 
-type ResponseUnit = CompleteData | string;
+type ResponseUnit = CompleteData | null;
 
 interface MarkerProperties {
   position: {
@@ -54,6 +54,7 @@ export class MapComponent implements OnDestroy,OnInit {
   destAirportData!:any;
   destAirportPosition!:google.maps.LatLngLiteral;
   trackedFlights:Array<CompleteData> = [];
+  trackingUnavailable = false;
   // selectedFlights:Array<CompleteData> = [];
   intervalInMinutes = 5;
   intervalID!:any;
@@ -76,6 +77,10 @@ export class MapComponent implements OnDestroy,OnInit {
 
     ngOnInit(){
 
+    if(!this.networkService.isLiveTrackingEnabled()){
+      this.trackingUnavailable = true;
+      return;
+    }
 
         console.log(this.myMap)
 
@@ -118,6 +123,7 @@ export class MapComponent implements OnDestroy,OnInit {
 
         this.myMap = map;
         this.myMap.setOptions({streetViewControl:false})
+        this.renderMarkers(this.trackedFlights);
   
         
         // this.markers.forEach((marker: MarkerProperties) => {
@@ -139,8 +145,13 @@ export class MapComponent implements OnDestroy,OnInit {
 
 
     getTrackedFlights(flights:CompleteFlightData[]){
+     if(flights.length === 0){
+      this.handleComplexResponse([]);
+      return;
+     }
+
      this.sub2 =  forkJoin( flights.map( (flight:CompleteFlightData) => { return this.networkService.getFlightData(flight.flight.number).pipe(
-        map((response:any) => {
+        map((response) => {
           return {
           coords:response,
           completeFlightData:flight,
@@ -150,11 +161,11 @@ export class MapComponent implements OnDestroy,OnInit {
         }),
         catchError((err) => {
           
-          console.log(err); 
+          console.error(err);
           this.trackingService.removeTrackedFlight(flight.flight.number);  
           
           alert(`Failed to load flight ${flight.flight.number}`)
-          return of('Oops!')
+          return of(null)
 
         } )) } 
 
@@ -178,8 +189,15 @@ export class MapComponent implements OnDestroy,OnInit {
     updateTrackedFlights(){
         let flights = this.trackingService.getTrackedFlights();
 
+    if(this.sub3) this.sub3.unsubscribe();
+
+    if(flights.length === 0){
+      this.handleUpdateResponse([]);
+      return;
+    }
+
     this.sub3 = forkJoin( flights.map( (flight:CompleteFlightData) => { return this.networkService.getFlightData(flight.flight.number).pipe(
-        map((response:any) => {
+        map((response) => {
           return {
           coords:response,
           completeFlightData:flight,
@@ -189,11 +207,11 @@ export class MapComponent implements OnDestroy,OnInit {
         }),
         catchError((err) => {
           
-          console.log(err); 
+          console.error(err);
           this.trackingService.removeTrackedFlight(flight.flight.number);  
           
           alert(`Failed to load flight ${flight.flight.number}`)
-          return of('Oops!')
+          return of(null)
 
         } )) } 
 
@@ -529,7 +547,7 @@ export class MapComponent implements OnDestroy,OnInit {
     handleComplexResponse(resp:Array<ResponseUnit>){
       console.log(resp)
 
-      this.trackedFlights = (resp.filter((response) => response!== "Oops!") as Array<CompleteData>)
+      this.trackedFlights = resp.filter((response): response is CompleteData => response !== null)
       this.trackedFlights.forEach((flight,index) => flight.markerColor = this.getColorByIndex(index))
 
       this.renderMarkers(this.trackedFlights);
@@ -575,7 +593,7 @@ export class MapComponent implements OnDestroy,OnInit {
 
     handleUpdateResponse(resp:Array<ResponseUnit>){
       
-      let aux =  (resp.filter((response) => response!== "Oops!") as Array<CompleteData>)
+      let aux = resp.filter((response): response is CompleteData => response !== null)
 
       let assignedColors:string[] = [];
 

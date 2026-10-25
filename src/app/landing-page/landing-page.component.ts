@@ -53,6 +53,7 @@ export class LandingPageComponent implements OnInit {
   currentAirportTime!:string;
   airportName:string = "Dublin Airport";
   isLoading:boolean = false;
+  errorMessage:string = '';
   flights!:Array<CompleteFlightData>;
   showingArrivals:boolean = true;
   updateFrequencyInMins:number = 5;
@@ -73,6 +74,10 @@ export class LandingPageComponent implements OnInit {
   offset:number = 0;
   pageSize:number = 20;
 
+  get isLiveTrackingEnabled():boolean {
+    return this.networkService.isLiveTrackingEnabled();
+  }
+
     constructor(private networkService:NetworkService,public utility:UtilityService,
       public tableUtility:LandingPageUtilityService,
       public dataService:DataService,public router:Router ,
@@ -89,9 +94,6 @@ export class LandingPageComponent implements OnInit {
 
           this.fetchNewAirport(this.currentAirport)
           this.intervalID = setInterval(this.updateAirportSchedule.bind(this),this.updateFrequencyInMins * 60000)
-
-          console.log("FLIGHTS API URL:");
-          console.log(process.env['FLIGHTS_API_URL']);
     }
 
     ngOnDestroy(){
@@ -107,20 +109,47 @@ export class LandingPageComponent implements OnInit {
       console.log(airportData);
       this.currentAirport = airportData; 
       this.airportName = this.currentAirport.name;
-      this.networkService.getAirportData(airportData.icao).subscribe((data) => {this.currentAirportTime = data.currentTime.localTime; this.getAirportSchedule(data.currentTime.localTime) } ) 
+      this.errorMessage = '';
+      this.clearSchedule();
+      this.isLoading = true;
+      this.networkService.getAirportData(airportData.icao).subscribe(
+        (data) => {
+          const airportTime = data?.currentTime?.time?.local;
+          if(typeof airportTime !== 'string' || !/[+-]\d{2}:\d{2}$/.test(airportTime)){
+            this.showScheduleError('Airport information did not include a valid local time. Flight information is unavailable.');
+            return;
+          }
+
+          this.currentAirportTime = airportTime;
+          this.getAirportSchedule(airportTime);
+        },
+        this.handleError.bind(this)
+      );
     }
 
     getAirportSchedule(airportTime:string){
         this.isLoading = true;
 
-      
       this.showingArrivals = true;
 
       if(this.s1) this.s1.unsubscribe();
 
       if(this.s2) this.s2.unsubscribe();
 
-      let aux = this.tableUtility.computeTimeframe(airportTime);
+      if(typeof airportTime !== 'string' || !/[+-]\d{2}:\d{2}$/.test(airportTime)){
+        this.showScheduleError('Airport information did not include a valid local time. Flight information is unavailable.');
+        return;
+      }
+
+      let aux: {startingTime:string; endingTime:string};
+      try {
+        aux = this.tableUtility.computeTimeframe(airportTime);
+      } catch (error) {
+        console.error(error);
+        this.showScheduleError('Could not determine the airport schedule time. Flight information is unavailable.');
+        return;
+      }
+
       this.startingTime = aux.startingTime;
       this.endingTime = aux.endingTime;
 
@@ -134,6 +163,8 @@ export class LandingPageComponent implements OnInit {
     updateAirportSchedule(){
       // this.isLoading = true;
       // this.showingArrivals = true;
+
+      if(!this.startingTime || !this.endingTime) return;
 
       if(this.s1) this.s1.unsubscribe();
 
@@ -418,9 +449,25 @@ getUpdatedDeparturesPage(){
   handleError(err:any){
     console.log(err);
 
+    this.showScheduleError(err instanceof Error ? err.message : 'Failed to load airport information. Please try again.');
+  }
+
+  private clearSchedule(){
+    this.startingTime = '';
+    this.endingTime = '';
+    this.fullArrivalsList = [];
+    this.fullDeparturesList = [];
+    this.arrivals = [];
+    this.departures = [];
+    this.flights = [];
+    this.arrivalsCache = {};
+    this.departuresCache = {};
+  }
+
+  private showScheduleError(message:string){
+    this.clearSchedule();
+    this.errorMessage = message;
     this.isLoading = false;
-    alert("Failed to load data!\nPlease try again!")
-    
   }
 
 
@@ -493,6 +540,7 @@ getUpdatedDeparturesPage(){
     }
 
     goToTrackingPage(flightData:CompleteFlightData){
+      if(!this.isLiveTrackingEnabled) return;
 
       console.log(flightData)
 
@@ -504,10 +552,8 @@ getUpdatedDeparturesPage(){
 
     filterFlights(keywordInput:HTMLInputElement){
       let term = keywordInput.value;
-
-      if(term === "") this.flights = this.showingArrivals ? this.arrivals : this.departures;
-
-      this.flights = this.tableUtility.getMatchingFlights(term,this.flights);
+      const pageFlights = this.showingArrivals ? this.arrivals : this.departures;
+      this.flights = this.tableUtility.getMatchingFlights(term,pageFlights ?? []);
     }
 
     showArrivals(){

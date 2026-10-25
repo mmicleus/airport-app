@@ -1,27 +1,44 @@
-# GroceryStoreApp
+# Flight Tracker
 
-This project was generated with [Angular CLI](https://github.com/angular/angular-cli) version 16.0.2.
+An Angular application for viewing airport schedules and tracking flights on a map.
 
-## Development server
+## Requirements
 
-Run `ng serve` for a dev server. Navigate to `http://localhost:4200/`. The application will automatically reload if you change any of the source files.
+- Node.js compatible with the versions supported by Angular 16
+- npm
+- RapidAPI keys for AeroDataBox and API Ninjas to load airport schedules, airport search, and airline logos
 
-## Code scaffolding
+## Configure API access
 
-Run `ng generate component component-name` to generate a new component. You can also use `ng generate directive|pipe|service|class|guard|interface|enum|module`.
+Edit `src/environments/environment.ts` and set:
+
+- `RAPID_API_KEY1`: RapidAPI key with access to Airlines by API Ninjas
+- `RAPID_API_KEY2`: RapidAPI key with access to AeroDataBox
+- `AVIATION_EDGE_API_KEY`: optional Aviation Edge API key for live aircraft tracking
+
+The API keys are included in the browser bundle when building this frontend. Do not use unrestricted keys; restrict them through the provider and consider moving API calls behind a server-side proxy for production. If `AVIATION_EDGE_API_KEY` is left blank, airport schedules continue to work, while live map tracking is disabled.
+
+## Run locally
+
+```sh
+npm ci
+npm start
+```
+
+Open `http://localhost:4200/`. Without the two RapidAPI keys, the app shell starts but cannot load airport data. Live aircraft tracking additionally requires `AVIATION_EDGE_API_KEY`; without it, tracking controls are disabled while schedules remain available.
 
 ## Build
 
-Run `ng build` to build the project. The build artifacts will be stored in the `dist/` directory.
+```sh
+npm run build
+```
 
-## Running unit tests
+The production build is written to `dist/grocery-store-app/`.
 
-Run `ng test` to execute the unit tests via [Karma](https://karma-runner.github.io).
+## Tests
 
-## Running end-to-end tests
+```sh
+npm test
+```
 
-Run `ng e2e` to execute the end-to-end tests via a platform of your choice. To use this command, you need to first add a package that implements end-to-end testing capabilities.
-
-## Further help
-
-To get more help on the Angular CLI use `ng help` or go check out the [Angular CLI Overview and Command Reference](https://angular.io/cli) page.
+The repository currently has no checked-in unit test specs.

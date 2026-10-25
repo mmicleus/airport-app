@@ -21,6 +21,10 @@ export class TrackingService {
   trackedFlights:Array<CompleteFlightData> = [];
 
   addTrackedFlight(flight:CompleteFlightData){
+    if(this.trackedFlights.some((trackedFlight) => trackedFlight.flight.number === flight.flight.number)){
+      return;
+    }
+
     this.trackedFlights.push(flight);
   }
 

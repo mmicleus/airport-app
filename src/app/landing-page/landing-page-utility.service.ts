@@ -33,10 +33,10 @@ export class LandingPageUtilityService {
 
       switch(status){
         case "Arrived":
-          return `Arrived ${this.utility.extractTime(arrival.flight.arrival.actualTimeLocal)}`
+          return `Arrived ${this.utility.extractTime(arrival.flight.arrival.actualTime?.local ?? arrival.flight.arrival.actualTimeLocal)}`
         break;
         case "Expected":
-          return `Estimated ${this.utility.extractTime(arrival.flight.arrival.scheduledTimeLocal)}`
+          return `Estimated ${this.utility.extractTime(arrival.flight.arrival.scheduledTime?.local ?? arrival.flight.arrival.scheduledTimeLocal)}`
         break;
         case "Delayed":
           return `Delayed ${this.utility.extractTime(arrival.flight.arrival.revisedTime.local)}`
@@ -54,7 +54,7 @@ export class LandingPageUtilityService {
     else if(flightType === 'Departure'){
       switch(status){
         case "Departed":
-          return `Departed ${this.utility.extractTime(arrival.flight.departure.actualTimeLocal)}`
+          return `Departed ${this.utility.extractTime(arrival.flight.departure.actualTime?.local ?? arrival.flight.departure.actualTimeLocal)}`
         break;
         case "Boarding":
           return `Boarding`
@@ -63,7 +63,7 @@ export class LandingPageUtilityService {
           return `Gate Closed`
         break;
         case "Expected":
-          return `Expected ${this.utility.extractTime(arrival.flight.departure.scheduledTimeLocal)}`
+          return `Expected ${this.utility.extractTime(arrival.flight.departure.scheduledTime?.local ?? arrival.flight.departure.scheduledTimeLocal)}`
         break;
         case "Delayed":
           return `Delayed ${this.utility.extractTime(arrival.flight.departure.revisedTime.local)}`

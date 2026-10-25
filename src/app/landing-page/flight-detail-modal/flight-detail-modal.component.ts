@@ -27,20 +27,20 @@ export class FlightDetailModalComponent {
     getPlannedTime(){
 
       if(this.data.type === "Arrival"){
-        return this.utility.extractTime(this.data.flight.arrival.scheduledTimeLocal);
+        return this.utility.extractTime(this.data.flight.arrival.scheduledTime?.local ?? this.data.flight.arrival.scheduledTimeLocal);
       }
       else if(this.data.type === "Departure"){
-        return this.utility.extractTime(this.data.flight.departure.scheduledTimeLocal);
+        return this.utility.extractTime(this.data.flight.departure.scheduledTime?.local ?? this.data.flight.departure.scheduledTimeLocal);
       }
       else return "---";
     }
 
     getDateOfFlight(){
       if(this.data.type === "Arrival"){
-        return this.utility.getFullFormattedDate(this.data.flight.arrival.scheduledTimeLocal);
+        return this.utility.getFullFormattedDate(this.data.flight.arrival.scheduledTime?.local ?? this.data.flight.arrival.scheduledTimeLocal ?? '');
       }
       else if(this.data.type === "Departure"){
-        return this.utility.getFullFormattedDate(this.data.flight.departure.scheduledTimeLocal);
+        return this.utility.getFullFormattedDate(this.data.flight.departure.scheduledTime?.local ?? this.data.flight.departure.scheduledTimeLocal ?? '');
       }
       else return "---";
     }
@@ -52,10 +52,10 @@ export class FlightDetailModalComponent {
       if(flightType === 'Arrival'){
         switch(status){
           case "Arrived":
-            return `Arrived ${this.utility.extractTime(this.data.flight.arrival.actualTimeLocal)}`
+            return `Arrived ${this.utility.extractTime(this.data.flight.arrival.actualTime?.local ?? this.data.flight.arrival.actualTimeLocal)}`
           break;
           case "Expected":
-            return `Estimated ${this.utility.extractTime(this.data.flight.arrival.scheduledTimeLocal)}`
+            return `Estimated ${this.utility.extractTime(this.data.flight.arrival.scheduledTime?.local ?? this.data.flight.arrival.scheduledTimeLocal)}`
           break;
           case "Delayed":
             return `Delayed ${this.utility.extractTime(this.data.flight.arrival.revisedTime.local)}`
@@ -73,7 +73,7 @@ export class FlightDetailModalComponent {
       else if(flightType === 'Departure'){
         switch(status){
           case "Departed":
-            return `Departed ${this.utility.extractTime(this.data.flight.departure.actualTimeLocal)}`
+            return `Departed ${this.utility.extractTime(this.data.flight.departure.actualTime?.local ?? this.data.flight.departure.actualTimeLocal)}`
           break;
           case "Boarding":
             return `Boarding`
@@ -82,7 +82,7 @@ export class FlightDetailModalComponent {
             return `Gate Closed`
           break;
           case "Expected":
-            return `Expected ${this.utility.extractTime(this.data.flight.departure.scheduledTimeLocal)}`
+            return `Expected ${this.utility.extractTime(this.data.flight.departure.scheduledTime?.local ?? this.data.flight.departure.scheduledTimeLocal)}`
           break;
           case "Delayed":
             return `Delayed ${this.utility.extractTime(this.data.flight.departure.revisedTime.local)}`

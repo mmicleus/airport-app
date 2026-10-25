@@ -12,13 +12,19 @@
   
       <app-filters (airportSelected)="fetchNewAirport($event)"></app-filters>
      </div>
-   
 
-  
   </div>
 </div>
 
-  
+<div class="container mt-3" *ngIf="errorMessage">
+  <div class="alert alert-danger mb-0" role="alert">{{errorMessage}}</div>
+</div>
+
+<div class="container mt-3" *ngIf="!isLiveTrackingEnabled">
+  <div class="alert alert-info mb-0" role="status">
+    Airport schedules are available, but live aircraft tracking is disabled because no Aviation Edge key is configured.
+  </div>
+</div>
 
 
 
@@ -57,7 +63,7 @@
 
     <!-- -------------------------------------------- flights schedule table ---------------------------------------- -->
 
-  <div class="container mt-5 desktop-view" *ngIf="!isLoading">
+  <div class="container mt-5 desktop-view" *ngIf="!isLoading && !errorMessage">
     <div class="row">
 
       <form class="d-flex">
@@ -92,7 +98,7 @@
       
       <div class="col-2 flight-nr d-flex">
         <span>{{flightData.flight.number}}</span>
-        <button (click)="goToTrackingPage(flightData)" class="me-3 track-btn">Track</button>
+        <button (click)="goToTrackingPage(flightData)" class="me-3 track-btn" [disabled]="!isLiveTrackingEnabled" [title]="!isLiveTrackingEnabled ? 'Live aircraft tracking is unavailable' : 'Track flight'">Track</button>
       </div>
       <div class="col-4 departure-airport">
         <span class="departure-airport-name">{{tableUtility.getAirport(flightData)}}</span>
@@ -136,7 +142,7 @@
 
      <!-- ---------------------------------------------- mobile view------------------------------------------------- -->
 
-     <div class="mt-5 mobile-view ps-3 pe-3" *ngIf="!isLoading">
+     <div class="mt-5 mobile-view ps-3 pe-3" *ngIf="!isLoading && !errorMessage">
       
       <form class="d-flex">
         <div class="input-group mb-3">
@@ -171,7 +177,7 @@
               </div>
               <div class="right-side d-flex flex-column justify-content-between align-items-end">
                 <i class="fa-solid fa-arrow-right"></i>
-                <button (click)="goToTrackingPage(flightData)" class="track-btn">Track</button>
+                <button (click)="goToTrackingPage(flightData)" class="track-btn" [disabled]="!isLiveTrackingEnabled" [title]="!isLiveTrackingEnabled ? 'Live aircraft tracking is unavailable' : 'Track flight'">Track</button>
               </div>
             </div>
             <hr *ngIf="flightData.type === 'Departure'">
@@ -198,6 +204,3 @@
  
 
   
-
-
-

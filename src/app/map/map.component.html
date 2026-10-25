@@ -20,6 +20,11 @@
 <map-marker [clickable]="true" (click)="showAircraftCoordsWindow($event,unit)" *ngFor="let unit of getShownFlights()" [position]="unit.coords.geography.aircraftCoords" [options]="getCircleIcon(unit.markerColor)" ></map-marker> -->
 </google-map>
 
+<div class="container mt-3" *ngIf="trackingUnavailable">
+  <div class="alert alert-info mb-0" role="status">
+    Live aircraft tracking is unavailable because no Aviation Edge key is configured. Airport schedules are unaffected.
+  </div>
+</div>
 
 
 

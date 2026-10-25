@@ -166,13 +166,22 @@ export class UtilityService {
     return `${dayOfWeek}, ${month} ${dateOfMonth}, ${year}`;
   }
 
-  extractTime(date:string){
-    let dateObject = new Date(date);
+  extractTime(date:string | null | undefined){
+    if(!date) return 'Time unavailable';
 
-    let hour = this.prependZero(dateObject.getHours());
-    let minute = this.prependZero(dateObject.getMinutes());
+    const localTime = date.match(/(?:T|\s)(\d{2}):(\d{2})/);
+    if(localTime){
+      const hour = Number(localTime[1]);
+      const minute = Number(localTime[2]);
+      if(hour < 24 && minute < 60){
+        return `${this.prependZero(hour)}:${this.prependZero(minute)}`;
+      }
+    }
 
-    return `${hour}:${minute}`;
+    const dateObject = new Date(date);
+    if(Number.isNaN(dateObject.getTime())) return 'Time unavailable';
+
+    return `${this.prependZero(dateObject.getHours())}:${this.prependZero(dateObject.getMinutes())}`;
   }
 
   
