@@ -20,9 +20,19 @@
 <map-marker [clickable]="true" (click)="showAircraftCoordsWindow($event,unit)" *ngFor="let unit of getShownFlights()" [position]="unit.coords.geography.aircraftCoords" [options]="getCircleIcon(unit.markerColor)" ></map-marker> -->
 </google-map>
 
+<div class="tracking-alerts" aria-live="polite">
+  <div class="tracking-alert" role="alert" *ngFor="let message of trackingErrors; let index = index">
+    <span class="tracking-alert-icon" aria-hidden="true">!</span>
+    <span class="tracking-alert-message">{{message}}</span>
+    <button type="button" class="tracking-alert-dismiss" (click)="dismissTrackingError(index)" aria-label="Dismiss tracking error">
+      Dismiss
+    </button>
+  </div>
+</div>
+
 <div class="container mt-3" *ngIf="trackingUnavailable">
   <div class="alert alert-info mb-0" role="status">
-    Live aircraft tracking is unavailable because no Aviation Edge key is configured. Airport schedules are unaffected.
+    Live aircraft tracking is unavailable because no AirLabs key is configured. Airport schedules are unaffected.
   </div>
 </div>
 

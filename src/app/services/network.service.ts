@@ -202,20 +202,22 @@ export interface AirlineData{
   name:string
 }
 
-interface AviationEdgeFlightData {
-  departure?: {
-    icaoCode?: string;
-  };
-  arrival?: {
-    icaoCode?: string;
-  };
-  geography?: {
-    altitude?: number;
-    direction?: number;
-    latitude?: number;
-    longitude?: number;
-  };
+interface AirLabsFlightData {
+  lat?: number;
+  lng?: number;
+  alt?: number;
+  dir?: number;
+  flight_iata?: string;
+  dep_icao?: string;
+  arr_icao?: string;
   status?: string;
+}
+
+interface AirLabsFlightResponse {
+  response?: AirLabsFlightData;
+  error?: {
+    message?: string;
+  };
 }
 
 
@@ -230,7 +232,7 @@ export class NetworkService {
   responseDepartures!:AirportScheduleResponse;
 
   isLiveTrackingEnabled():boolean {
-    return Boolean(env.AVIATION_EDGE_API_KEY);
+    return Boolean(env.AIRLABS_API_KEY);
   }
 
 
@@ -252,6 +254,13 @@ export class NetworkService {
 
 
   getPageData(flights:Array<Flight>,type:string,airportData:AirportData):Observable<Array<CompleteFlightData>>{
+
+    console.log("get page data arguments")
+    console.log(flights)
+    console.log(type)
+    console.log(airportData)
+
+
 
     if(flights.length === 0) return of([]);
 
@@ -342,27 +351,31 @@ updateTrackedDepartures(departures:Array<Flight>,airportData:AirportData){
 
   getFlightData(iata:string):Observable<FullFlightCoords>{
     if (!this.isLiveTrackingEnabled()) {
-      return throwError(() => new Error('Configure AVIATION_EDGE_API_KEY in src/environments/environment.ts to track aircraft.'));
+      return throwError(() => new Error('Configure AIRLABS_API_KEY in src/environments/environment.ts to track aircraft.'));
     }
 
-    let url = `https://aviation-edge.com/v2/public/flights?key=${env.AVIATION_EDGE_API_KEY}&flightIata=${iata.split(' ').join('')}`
+    const params = new HttpParams()
+      .set('flight_iata', iata.replace(/\s+/g, ''))
+      .set('api_key', env.AIRLABS_API_KEY);
 
-    return this.http.get<AviationEdgeFlightData[]>(url).pipe(
-      switchMap((response) => {
-        const flight = Array.isArray(response) ? response[0] : undefined;
-        const geography = flight?.geography;
-        const latitude = geography?.latitude;
-        const longitude = geography?.longitude;
+    return this.http.get<AirLabsFlightResponse>(env.AIRLABS_API_URL, {params}).pipe(
+      switchMap(({response, error}) => {
+        if (error) {
+          return throwError(() => new Error(error.message || `AirLabs could not find flight ${iata}.`));
+        }
 
-        if (!flight?.departure?.icaoCode || !flight.arrival?.icaoCode || !geography ||
+        const flight = response;
+        const latitude = flight?.lat;
+        const longitude = flight?.lng;
+        if (!flight?.dep_icao || !flight.arr_icao ||
           typeof latitude !== 'number' || !Number.isFinite(latitude) ||
           typeof longitude !== 'number' || !Number.isFinite(longitude)) {
-          return throwError(() => new Error(`No usable flight position data returned for ${iata}`));
+          return throwError(() => new Error(`AirLabs has no live position for flight ${iata}.`));
         }
 
         return forkJoin([
-          this.getAirportData(flight.departure.icaoCode),
-          this.getAirportData(flight.arrival.icaoCode)
+          this.getAirportData(flight.dep_icao),
+          this.getAirportData(flight.arr_icao)
         ]).pipe(map(([source, destination]) => {
           if (!source.location || !destination.location ||
             !Number.isFinite(source.location.lat) || !Number.isFinite(source.location.lon) ||
@@ -388,8 +401,8 @@ updateTrackedDepartures(departures:Array<Flight>,airportData:AirportData){
            }
          },
          geography: {
-           altitude: geography.altitude ?? 0,
-           direction: geography.direction ?? 0,
+           altitude: flight.alt ?? 0,
+           direction: flight.dir ?? 0,
            aircraftCoords: {
              lat: latitude,
              lng: longitude

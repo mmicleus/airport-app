@@ -32,8 +32,10 @@ export class LandingPageUtilityService {
     if(flightType === 'Arrival'){
 
       switch(status){
-        case "Arrived":
-          return `Arrived ${this.utility.extractTime(arrival.flight.arrival.actualTime?.local ?? arrival.flight.arrival.actualTimeLocal)}`
+        case "Arrived": {
+          const actualTime = this.utility.extractTime(arrival.flight.arrival.actualTime?.local ?? arrival.flight.arrival.actualTimeLocal);
+          return actualTime === 'Time unavailable' ? 'Arrived' : `Arrived ${actualTime}`;
+        }
         break;
         case "Expected":
           return `Estimated ${this.utility.extractTime(arrival.flight.arrival.scheduledTime?.local ?? arrival.flight.arrival.scheduledTimeLocal)}`
@@ -53,8 +55,10 @@ export class LandingPageUtilityService {
     }
     else if(flightType === 'Departure'){
       switch(status){
-        case "Departed":
-          return `Departed ${this.utility.extractTime(arrival.flight.departure.actualTime?.local ?? arrival.flight.departure.actualTimeLocal)}`
+        case "Departed": {
+          const actualTime = this.utility.extractTime(arrival.flight.departure.actualTime?.local ?? arrival.flight.departure.actualTimeLocal);
+          return actualTime === 'Time unavailable' ? 'Departed' : `Departed ${actualTime}`;
+        }
         break;
         case "Boarding":
           return `Boarding`
@@ -287,99 +291,119 @@ export class LandingPageUtilityService {
   }
 
   compareArrivalFlights(f1:Flight,f2:Flight){
+    const f1Arrived = f1.status.toLowerCase() === "arrived";
+    const f2Arrived = f2.status.toLowerCase() === "arrived";
 
-    let time1:string;
-    let time2:string;
-    let date1:Date;
-    let date2:Date;
+    if(f1Arrived !== f2Arrived){
+      return f1Arrived ? -1 : 1;
+    }
+
+    let time1:string | undefined;
+    let time2:string | undefined;
 
 
   switch(f1.status){
     case "Arrived":
-      time1 =  f1.arrival.actualTimeLocal;
+      time1 = f1.arrival.actualTime?.local ?? f1.arrival.actualTimeLocal;
     break;
     case "Expected":
     case "Approaching":
     case "Canceled":
-      time1 = f1.arrival.scheduledTimeLocal;
+      time1 = f1.arrival.scheduledTime?.local ?? f1.arrival.scheduledTimeLocal;
     break;
     case "Delayed":
-      time1 = f1.arrival.revisedTime.local
+      time1 = f1.arrival.revisedTime?.local ?? f1.arrival.scheduledTime?.local ?? f1.arrival.scheduledTimeLocal;
     break;
     default:
-      time1 = f1.arrival.scheduledTimeLocal;
+      time1 = f1.arrival.scheduledTime?.local ?? f1.arrival.scheduledTimeLocal;
   }
 
 
   switch(f2.status){
     case "Arrived":
-      time2 =  f2.arrival.actualTimeLocal;
+      time2 = f2.arrival.actualTime?.local ?? f2.arrival.actualTimeLocal;
     break;
     case "Expected":
     case "Approaching":
     case "Canceled":
-      time2 = f2.arrival.scheduledTimeLocal;
+      time2 = f2.arrival.scheduledTime?.local ?? f2.arrival.scheduledTimeLocal;
     break;
     case "Delayed":
-      time2 = f2.arrival.revisedTime.local
+      time2 = f2.arrival.revisedTime?.local ?? f2.arrival.scheduledTime?.local ?? f2.arrival.scheduledTimeLocal;
     break;
     default:
-      time2 = f2.arrival.scheduledTimeLocal;
+      time2 = f2.arrival.scheduledTime?.local ?? f2.arrival.scheduledTimeLocal;
   }
 
-      date1 = new Date(time1)
-      date2 = new Date(time2)
-
-        return (date1 > date2) ? 1 : -1;
+      return this.compareFlightTimes(time1, time2);
   }
 
   compareDepartureFlights(f1:Flight,f2:Flight){
-    let time1:string;
-    let time2:string;
-    let date1:Date;
-    let date2:Date;
+    const f1Departed = f1.status.toLowerCase() === "departed";
+    const f2Departed = f2.status.toLowerCase() === "departed";
+
+    if(f1Departed !== f2Departed){
+      return f1Departed ? -1 : 1;
+    }
+
+    let time1:string | undefined;
+    let time2:string | undefined;
 
 
   switch(f1.status){
     case "Departed":
-      time1 = f1.departure.actualTimeLocal;
+      time1 = f1.departure.actualTime?.local ?? f1.departure.actualTimeLocal;
     break;
     case "Expected":
     case "Boarding":
     case "GateClosed":
     case "Canceled":
-      time1 = f1.departure.scheduledTimeLocal;
+      time1 = f1.departure.scheduledTime?.local ?? f1.departure.scheduledTimeLocal;
     break;
     case "Delayed":
-      time1 = f1.departure.revisedTime.local;
+      time1 = f1.departure.revisedTime?.local ?? f1.departure.scheduledTime?.local ?? f1.departure.scheduledTimeLocal;
     break;
     default:
-      time1 = f1.departure.scheduledTimeLocal;
+      time1 = f1.departure.scheduledTime?.local ?? f1.departure.scheduledTimeLocal;
   }
 
 
 
   switch(f2.status){
     case "Departed":
-      time2 = f2.departure.actualTimeLocal;
+      time2 = f2.departure.actualTime?.local ?? f2.departure.actualTimeLocal;
     break;
     case "Expected":
     case "Boarding":
     case "GateClosed":
     case "Canceled":
-      time2 = f2.departure.scheduledTimeLocal;
+      time2 = f2.departure.scheduledTime?.local ?? f2.departure.scheduledTimeLocal;
     break;
     case "Delayed":
-      time2 = f2.departure.revisedTime.local;
+      time2 = f2.departure.revisedTime?.local ?? f2.departure.scheduledTime?.local ?? f2.departure.scheduledTimeLocal;
     break;
     default:
-      time2 = f2.departure.scheduledTimeLocal;
+      time2 = f2.departure.scheduledTime?.local ?? f2.departure.scheduledTimeLocal;
   }
 
-      date1 = new Date(time1)
-      date2 = new Date(time2)
+      return this.compareFlightTimes(time1, time2);
+  }
 
-        return (date1 > date2) ? 1 : -1;
+  private compareFlightTimes(time1:string | undefined, time2:string | undefined):number {
+    const timestamp1 = this.parseFlightTimestamp(time1);
+    const timestamp2 = this.parseFlightTimestamp(time2);
+
+    if(timestamp1 === null) return timestamp2 === null ? 0 : 1;
+    if(timestamp2 === null) return -1;
+    return timestamp1 - timestamp2;
+  }
+
+  private parseFlightTimestamp(time:string | undefined):number | null {
+    if(!time) return null;
+
+    const normalizedTime = time.replace(/^(\d{4}-\d{2}-\d{2})\s+/, '$1T');
+    const timestamp = Date.parse(normalizedTime);
+    return Number.isNaN(timestamp) ? null : timestamp;
   }
 
 

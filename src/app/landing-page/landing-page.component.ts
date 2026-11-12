@@ -36,6 +36,7 @@ export class LandingPageComponent implements OnInit {
   images!:string[];
   s1!:Subscription;
   s2!:Subscription;
+  private pageDataSubscription!:Subscription;
   flightCount:number = 50;
   currentAirport:AirportData = {
     "icao": "EIDW",
@@ -99,6 +100,9 @@ export class LandingPageComponent implements OnInit {
     ngOnDestroy(){
 
         if(this.intervalID)  clearInterval(this.intervalID);
+        if(this.s1) this.s1.unsubscribe();
+        if(this.s2) this.s2.unsubscribe();
+        if(this.pageDataSubscription) this.pageDataSubscription.unsubscribe();
 
     }
 
@@ -110,10 +114,14 @@ export class LandingPageComponent implements OnInit {
       this.currentAirport = airportData; 
       this.airportName = this.currentAirport.name;
       this.errorMessage = '';
+      if(this.s1) this.s1.unsubscribe();
+      if(this.s2) this.s2.unsubscribe();
+      if(this.pageDataSubscription) this.pageDataSubscription.unsubscribe();
       this.clearSchedule();
       this.isLoading = true;
-      this.networkService.getAirportData(airportData.icao).subscribe(
+      this.s2 = this.networkService.getAirportData(airportData.icao).subscribe(
         (data) => {
+          if(this.currentAirport.icao !== airportData.icao) return;
           const airportTime = data?.currentTime?.time?.local;
           if(typeof airportTime !== 'string' || !/[+-]\d{2}:\d{2}$/.test(airportTime)){
             this.showScheduleError('Airport information did not include a valid local time. Flight information is unavailable.');
@@ -133,8 +141,6 @@ export class LandingPageComponent implements OnInit {
       this.showingArrivals = true;
 
       if(this.s1) this.s1.unsubscribe();
-
-      if(this.s2) this.s2.unsubscribe();
 
       if(typeof airportTime !== 'string' || !/[+-]\d{2}:\d{2}$/.test(airportTime)){
         this.showScheduleError('Airport information did not include a valid local time. Flight information is unavailable.');
@@ -167,8 +173,6 @@ export class LandingPageComponent implements OnInit {
       if(!this.startingTime || !this.endingTime) return;
 
       if(this.s1) this.s1.unsubscribe();
-
-      if(this.s2) this.s2.unsubscribe();
 
       this.s1 = this.networkService.getScheduledFlights(this.currentAirport,this.startingTime,this.endingTime).subscribe(this.receiveUpdatedAirportSchedule.bind(this),this.handleError.bind(this));
     }
@@ -347,6 +351,7 @@ export class LandingPageComponent implements OnInit {
   // Pagination functionality
 
   onPageChange(page:number){
+    if(this.pageDataSubscription) this.pageDataSubscription.unsubscribe();
     this.offset = (page - 1) * this.pageSize;
     console.log("new page" + this.offset);
 
@@ -354,6 +359,7 @@ export class LandingPageComponent implements OnInit {
       if(this.arrivalsCache[this.offset]){
         this.arrivals = this.arrivalsCache[this.offset]
         this.flights = this.arrivals;
+        this.isLoading = false;
         return
       }
 
@@ -363,6 +369,7 @@ export class LandingPageComponent implements OnInit {
       if(this.departuresCache[this.offset]){
         this.departures = this.departuresCache[this.offset]
         this.flights = this.departures;
+        this.isLoading = false;
         return
       }
 
@@ -377,7 +384,7 @@ getArrivalsPage(){
 
   this.isLoading = true;
 
-  this.networkService.getPageData(substr,"Arrival",this.currentAirport).subscribe(this.receiveArrivals.bind(this))
+  this.loadPageData(substr,"Arrival");
 }
 
 getUpdatedArrivalsPage(){
@@ -386,7 +393,7 @@ getUpdatedArrivalsPage(){
 
   // this.isLoading = true;
 
-  this.networkService.getPageData(substr,"Arrival",this.currentAirport).subscribe(this.receiveArrivals.bind(this))
+  this.loadPageData(substr,"Arrival");
 }
 
 getDeparturesPage(){
@@ -394,7 +401,7 @@ let substr = this.fullDeparturesList.slice(this.offset,this.offset + this.pageSi
 
 this.isLoading = true;
 
-this.networkService.getPageData(substr,"Departure",this.currentAirport).subscribe(this.receiveDepartures.bind(this))
+this.loadPageData(substr,"Departure");
 }
 
 getUpdatedDeparturesPage(){
@@ -402,13 +409,34 @@ getUpdatedDeparturesPage(){
   
   // this.isLoading = true;
   
-  this.networkService.getPageData(substr,"Departure",this.currentAirport).subscribe(this.receiveDepartures.bind(this))
+  this.loadPageData(substr,"Departure");
   }
 
 // end of pagination functionality
 
 
-  receiveArrivals(data:Array<CompleteFlightData>){
+  private loadPageData(flights:Array<Flight>,type:"Arrival" | "Departure"){
+    if(this.pageDataSubscription) this.pageDataSubscription.unsubscribe();
+
+    const requestedAirportIcao = this.currentAirport.icao;
+    const requestedOffset = this.offset;
+
+    this.pageDataSubscription = this.networkService.getPageData(flights,type,this.currentAirport).subscribe((data) => {
+      if(this.currentAirport.icao !== requestedAirportIcao ||
+        this.offset !== requestedOffset ||
+        this.showingArrivals !== (type === "Arrival")){
+        return;
+      }
+
+      if(type === "Arrival"){
+        this.receiveArrivals(data,requestedOffset);
+      }else{
+        this.receiveDepartures(data,requestedOffset);
+      }
+    },this.handleError.bind(this));
+  }
+
+  receiveArrivals(data:Array<CompleteFlightData>,pageOffset:number){
 
     console.log("arrivals:");
 
@@ -420,14 +448,14 @@ getUpdatedDeparturesPage(){
 
 
     //writing to cache
-    this.arrivalsCache[this.offset] = this.flights;
+    this.arrivalsCache[pageOffset] = this.flights;
 
 
     this.isLoading = false;
   }
 
 
-  receiveDepartures(data:Array<CompleteFlightData>){
+  receiveDepartures(data:Array<CompleteFlightData>,pageOffset:number){
 
     console.log("departures:");
 
@@ -440,7 +468,7 @@ getUpdatedDeparturesPage(){
 
 
     //writing to cache
-    this.departuresCache[this.offset] = this.flights;
+    this.departuresCache[pageOffset] = this.flights;
 
     this.isLoading = false;
   }
@@ -559,7 +587,8 @@ getUpdatedDeparturesPage(){
     showArrivals(){
         if(this.showingArrivals) return;
 
-      this.showingArrivals = true;
+        if(this.pageDataSubscription) this.pageDataSubscription.unsubscribe();
+        this.showingArrivals = true;
 
       this.offset = 0;
       this.pagService.configurePaginator({ currentPage:1, total:this.fullArrivalsList.length,limit:this.pageSize  })
@@ -567,6 +596,7 @@ getUpdatedDeparturesPage(){
       if(this.arrivalsCache[this.offset]){
         this.arrivals = this.arrivalsCache[this.offset];
         this.flights = this.arrivals;
+        this.isLoading = false;
         return;
       }
       this.getArrivalsPage();
@@ -577,7 +607,8 @@ getUpdatedDeparturesPage(){
     showDepartures(){
       if(!this.showingArrivals) return;
 
-      this.showingArrivals = false;
+        if(this.pageDataSubscription) this.pageDataSubscription.unsubscribe();
+        this.showingArrivals = false;
 
       this.offset = 0;
       this.pagService.configurePaginator({currentPage:1, total:this.fullDeparturesList.length,limit:this.pageSize  })
@@ -585,6 +616,7 @@ getUpdatedDeparturesPage(){
       if(this.departuresCache[this.offset]){
         this.departures = this.departuresCache[this.offset];
         this.flights = this.departures;
+        this.isLoading = false;
         return;
       }
       this.getDeparturesPage();

@@ -14,9 +14,11 @@ Edit `src/environments/environment.ts` and set:
 
 - `RAPID_API_KEY1`: RapidAPI key with access to Airlines by API Ninjas
 - `RAPID_API_KEY2`: RapidAPI key with access to AeroDataBox
-- `AVIATION_EDGE_API_KEY`: optional Aviation Edge API key for live aircraft tracking
+- `AIRLABS_API_KEY`: AirLabs API key for live aircraft tracking
 
-The API keys are included in the browser bundle when building this frontend. Do not use unrestricted keys; restrict them through the provider and consider moving API calls behind a server-side proxy for production. If `AVIATION_EDGE_API_KEY` is left blank, airport schedules continue to work, while live map tracking is disabled.
+Flight tracking uses the AirLabs Flight Information endpoint, which looks up flights by IATA flight number and returns position data when the flight is live.
+
+The API keys are included in the browser bundle when building this frontend. Do not use unrestricted keys; restrict them through the provider and consider moving API calls behind a server-side proxy for production. If `AIRLABS_API_KEY` is left blank, airport schedules continue to work, while live map tracking is disabled.
 
 ## Run locally
 
@@ -25,7 +27,7 @@ npm ci
 npm start
 ```
 
-Open `http://localhost:4200/`. Without the two RapidAPI keys, the app shell starts but cannot load airport data. Live aircraft tracking additionally requires `AVIATION_EDGE_API_KEY`; without it, tracking controls are disabled while schedules remain available.
+Open `http://localhost:4200/`. Without the two RapidAPI keys, the app shell starts but cannot load airport data. Live aircraft tracking additionally requires `AIRLABS_API_KEY`; without it, tracking controls are disabled while schedules remain available.
 
 ## Build
 

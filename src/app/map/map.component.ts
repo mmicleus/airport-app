@@ -54,6 +54,7 @@ export class MapComponent implements OnDestroy,OnInit {
   destAirportData!:any;
   destAirportPosition!:google.maps.LatLngLiteral;
   trackedFlights:Array<CompleteData> = [];
+  trackingErrors:string[] = [];
   trackingUnavailable = false;
   // selectedFlights:Array<CompleteData> = [];
   intervalInMinutes = 5;
@@ -161,10 +162,9 @@ export class MapComponent implements OnDestroy,OnInit {
         }),
         catchError((err) => {
           
-          console.error(err);
+          console.error(`Flight tracking request failed for ${flight.flight.number} (HTTP ${err?.status ?? 'unknown'}).`);
           this.trackingService.removeTrackedFlight(flight.flight.number);  
-          
-          alert(`Failed to load flight ${flight.flight.number}`)
+          this.showTrackingError(flight.flight.number);
           return of(null)
 
         } )) } 
@@ -207,10 +207,9 @@ export class MapComponent implements OnDestroy,OnInit {
         }),
         catchError((err) => {
           
-          console.error(err);
+          console.error(`Flight tracking request failed for ${flight.flight.number} (HTTP ${err?.status ?? 'unknown'}).`);
           this.trackingService.removeTrackedFlight(flight.flight.number);  
-          
-          alert(`Failed to load flight ${flight.flight.number}`)
+          this.showTrackingError(flight.flight.number);
           return of(null)
 
         } )) } 
@@ -220,6 +219,20 @@ export class MapComponent implements OnDestroy,OnInit {
         
         ) ).subscribe(this.handleUpdateResponse.bind(this))
       // forkJoin( flights.map( (flight:CompleteFlightData) => this.networkService.getFlightData(flight.flight.number).pipe(catchError((err) => {console.log(err);return of('Oops!')})) ) ).subscribe(this.handleComplexResponse.bind(this))
+    }
+
+    private showTrackingError(flightNumber?:string){
+      const message = flightNumber
+        ? `Could not track flight ${flightNumber}. No live data available.`
+        : 'Could not track flight. No live data available.';
+      this.trackingErrors = [
+        ...this.trackingErrors,
+        message
+      ];
+    }
+
+    dismissTrackingError(index:number){
+      this.trackingErrors = this.trackingErrors.filter((_, errorIndex) => errorIndex !== index);
     }
 
 
@@ -319,7 +332,7 @@ export class MapComponent implements OnDestroy,OnInit {
 
         let aircraftMarker = new google.maps.Marker({
           position:flight.coords.geography.aircraftCoords,
-          icon:this.getCircleIcon(flight.markerColor),
+          icon:this.getAircraftIcon(flight.markerColor,flight.coords.geography.direction),
           map:this.myMap
       })
 
@@ -636,9 +649,8 @@ export class MapComponent implements OnDestroy,OnInit {
     }
 
     handleError(error:any){
-      console.log(error);
-
-      alert("Couldn't track flight!");
+      console.error(`Flight tracking request failed (HTTP ${error?.status ?? 'unknown'}).`);
+      this.showTrackingError();
     }
 
 
@@ -816,6 +828,31 @@ export class MapComponent implements OnDestroy,OnInit {
       
       return `assets/markers/circle-${color}.svg`;
       
+    }
+
+    getAircraftIcon(color:string,direction:number):google.maps.Symbol{
+      const colors:Record<string,string> = {
+        kaki:"#9ea016",
+        yellow:"#ffee00",
+        black:"#000000",
+        blue:"#001eff",
+        green:"#11ff00",
+        grey:"#79747b",
+        orange:"#ff9500",
+        pink:"#ff00f7",
+        purple:"#9900ff",
+        red:"#ff0000"
+      };
+
+      return {
+        path:"M 0 -14 L 2.3 -4.3 L 11 1.4 L 11 3.8 L 2.3 1.7 L 2.3 9.1 L 5.5 11 L 5.5 13 L 0 11.7 L -5.5 13 L -5.5 11 L -2.3 9.1 L -2.3 1.7 L -11 3.8 L -11 1.4 L -2.3 -4.3 Z",
+        fillColor:colors[color] ?? "#0b1b34",
+        fillOpacity:1,
+        strokeColor:"#ffffff",
+        strokeWeight:1,
+        rotation:Number.isFinite(direction) ? direction : 0,
+        scale:1.15
+      };
     }
 
     // getCircleIcon(color:string){

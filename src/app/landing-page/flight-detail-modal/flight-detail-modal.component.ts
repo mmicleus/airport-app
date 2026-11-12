@@ -51,8 +51,10 @@ export class FlightDetailModalComponent {
   
       if(flightType === 'Arrival'){
         switch(status){
-          case "Arrived":
-            return `Arrived ${this.utility.extractTime(this.data.flight.arrival.actualTime?.local ?? this.data.flight.arrival.actualTimeLocal)}`
+          case "Arrived": {
+            const actualTime = this.utility.extractTime(this.data.flight.arrival.actualTime?.local ?? this.data.flight.arrival.actualTimeLocal);
+            return actualTime === 'Time unavailable' ? 'Arrived' : `Arrived ${actualTime}`;
+          }
           break;
           case "Expected":
             return `Estimated ${this.utility.extractTime(this.data.flight.arrival.scheduledTime?.local ?? this.data.flight.arrival.scheduledTimeLocal)}`
@@ -72,8 +74,10 @@ export class FlightDetailModalComponent {
       }
       else if(flightType === 'Departure'){
         switch(status){
-          case "Departed":
-            return `Departed ${this.utility.extractTime(this.data.flight.departure.actualTime?.local ?? this.data.flight.departure.actualTimeLocal)}`
+          case "Departed": {
+            const actualTime = this.utility.extractTime(this.data.flight.departure.actualTime?.local ?? this.data.flight.departure.actualTimeLocal);
+            return actualTime === 'Time unavailable' ? 'Departed' : `Departed ${actualTime}`;
+          }
           break;
           case "Boarding":
             return `Boarding`
