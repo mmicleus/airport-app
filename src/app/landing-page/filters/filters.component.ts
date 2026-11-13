@@ -1,6 +1,5 @@
 import { Component } from '@angular/core';
 import { FormGroup,Validators,FormControl } from '@angular/forms';
-import {Subject} from "rxjs"
 import {Output} from '@angular/core'
 import {EventEmitter} from '@angular/core'
 import { AirportData, NetworkService } from 'src/app/services/network.service';
@@ -23,10 +22,20 @@ export class FiltersComponent {
     this.form = new FormGroup({
       searchAirport:new FormControl(null,[Validators.required])
     })
+  }
 
-    this.form.valueChanges.subscribe(
-      this.handleInput.bind(this)
-      );
+  search(){
+    const term = this.form.get('searchAirport')?.value?.trim();
+
+    if (!term || term.length < 3) {
+      this.airportSuggestions = null;
+      return;
+    }
+
+    this.network.getAirportSuggestions(term).subscribe(
+      this.receiveAirportSuggestions.bind(this),
+      this.handleError.bind(this)
+    );
   }
 
   loadAirport(airportDetails:AirportData){
@@ -34,18 +43,6 @@ export class FiltersComponent {
     console.log(airportDetails);
     this.airportSelected.emit(airportDetails);
   }
-
-  handleInput(value:any){
-    let term:string = value.searchAirport;
-
-    if(term.length < 3){
-      this.airportSuggestions = null;
-      return;
-    } 
-
-    this.network.getAirportSuggestions(term).subscribe(this.receiveAirportSuggestions.bind(this),this.handleError.bind(this));
-  }
-
 
   receiveAirportSuggestions(response:AirportSuggestionsResponse){
 
@@ -58,12 +55,4 @@ export class FiltersComponent {
   handleError(error:any){
     console.log(error);
   }
-
-  // search(){
-  //   if(this.form.get("searchAirport")?.value){
-  //     this.typedIn.emit(this.form.get("searchAirport")?.value);
-  //   }
-  // }
-
-
 }

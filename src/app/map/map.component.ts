@@ -475,7 +475,7 @@ export class MapComponent implements OnDestroy,OnInit {
    <div class="aircraft-info mb-2" style="display: flex;">
        <div class="aircraft-type"  style="margin-right:1rem">
            <span style="font-weight:bold; font-size:1.2rem;">Aircraft Type</span><br>
-           <span style="font-weight:bold; font-size:0.9rem;">${flight.completeFlightData.flight.aircraft.model}</span>
+           <span style="font-weight:bold; font-size:0.9rem;">${flight.completeFlightData.flight.aircraft?.model ?? 'Unknown'}</span>
        </div>
    </div>
 

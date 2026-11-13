@@ -25,20 +25,20 @@ export interface Flight{
   status:string,
   codeshareStatus:string,
   isCargo:boolean,
-  aircraft:Aircraft,
+  aircraft:Aircraft | null,
   airline:Airline
 }
 
 interface Airline{
   name:string,
-  iata:string,
-  icao:string
+  iata:string | null,
+  icao:string | null
 }
 
 interface Aircraft{
-  model:string,
-  reg:string,
-  modeS:string
+  model:string | null,
+  reg:string | null,
+  modeS:string | null
 }
 
 interface TimeAndLocationData{
@@ -110,7 +110,7 @@ export interface AirportData{
   countryCode:string,
   iata:string,
   icao:string,
-  localCode:string,
+  localCode?:string | null,
   location:Coordinates,
   municipalityName:string,
   name:string,
@@ -190,16 +190,8 @@ export interface GeographicDetails{
 
 
 
-export type AirlineDataResponse = Array<AirlineData>;
-
-export interface AirlineData{
-  iata:string,
-  icao:string,
-  fleet:{
-    [key:string]:number
-  },
+export interface AirlineLogoResponse{
   logo_url:string,
-  name:string
 }
 
 interface AirLabsFlightData {
@@ -232,27 +224,33 @@ export class NetworkService {
   responseDepartures!:AirportScheduleResponse;
 
   isLiveTrackingEnabled():boolean {
-    return Boolean(env.AIRLABS_API_KEY);
+    return true
+    // return Boolean(env.AIRLABS_API_KEY);
   }
 
-
-
+// done
 
   getScheduledFlights(airportData:AirportData, startingTime:string, endingTime:string):Observable<AirportScheduleResponse>{
-    if (!env.RAPID_API_KEY2) {
-      return throwError(() => new Error('Configure RAPID_API_KEY2 in src/environments/environment.ts to load airport schedules.'));
-    }
+    // if (!env.RAPID_API_KEY2) {
+    //   return throwError(() => new Error('Configure RAPID_API_KEY2 in src/environments/environment.ts to load airport schedules.'));
+    // }
 
-    let url = `${env.FLIGHTS_API_URL}${airportData.icao}/${startingTime}/${endingTime}?withLeg=true&withCancelled=true&withCodeshared=true&withCargo=true&withPrivate=true&withLocation=true`;
-    console.log("New Url:" + url);
 
-    let headerParams = new HttpHeaders({'X-RapidAPI-Key': env.RAPID_API_KEY2,
-    'X-RapidAPI-Host': 'aerodatabox.p.rapidapi.com'});
+ 
+
+    let full_url = `http://127.0.0.1:8000/airports/${airportData.icao}/schedule`
+
+    let params = new HttpParams().set('start',startingTime).set('end',endingTime)
+
+    // let full_url = `${env.FLIGHTS_API_URL}${airportData.icao}/${startingTime}/${endingTime}?withLeg=true&withCancelled=true&withCodeshared=true&withCargo=true&withPrivate=true&withLocation=true`;
+
+    // let headerParams = new HttpHeaders({'X-RapidAPI-Key': env.RAPID_API_KEY2,
+    // 'X-RapidAPI-Host': 'aerodatabox.p.rapidapi.com'});
     
-    return this.http.get<AirportScheduleResponse>(url,{headers:headerParams})
+    return this.http.get<AirportScheduleResponse>(full_url,{params})
   }
 
-
+// done
   getPageData(flights:Array<Flight>,type:string,airportData:AirportData):Observable<Array<CompleteFlightData>>{
 
     console.log("get page data arguments")
@@ -261,15 +259,16 @@ export class NetworkService {
     console.log(airportData)
 
 
-
     if(flights.length === 0) return of([]);
 
-    return forkJoin(flights.map( (flight) => this.getAirlineLogo(flight.airline.name) )).pipe(map( (response:Array<AirlineDataResponse>) => {
+    
+
+    return forkJoin(flights.map((flight) => this.getAirlineLogo(flight.airline.name))).pipe(map((response:AirlineLogoResponse[]) => {
 
       return response.map((airline,index) => {
 
         return {
-          logo:airline[0]?.logo_url,
+          logo:airline.logo_url,
           flight:flights[index],
           type:type,
           airport:airportData,
@@ -301,64 +300,79 @@ updateTrackedDepartures(departures:Array<Flight>,airportData:AirportData){
 }
 
 
-  getDepartures(count:number,airportData:AirportData):Observable<Array<CompleteFlightData>>{
-    let url = `${env.FLIGHTS_API_URL}${airportData.icao}/${this.utility.getTodayDate("10:00")}/${this.utility.getTodayDate("20:00")}?withLeg=true&withCancelled=true&withCodeshared=true&withCargo=true&withPrivate=true&withLocation=true`;
+  // getDepartures(count:number,airportData:AirportData):Observable<Array<CompleteFlightData>>{
+  //   let url = `${env.FLIGHTS_API_URL}${airportData.icao}/${this.utility.getTodayDate("10:00")}/${this.utility.getTodayDate("20:00")}?withLeg=true&withCancelled=true&withCodeshared=true&withCargo=true&withPrivate=true&withLocation=true`;
 
-    let headerParams = new HttpHeaders({'X-RapidAPI-Key': env.RAPID_API_KEY1,
-                                        'X-RapidAPI-Host': 'aerodatabox.p.rapidapi.com'});
+  //   let headerParams = new HttpHeaders({'X-RapidAPI-Key': env.RAPID_API_KEY1,
+  //                                       'X-RapidAPI-Host': 'aerodatabox.p.rapidapi.com'});
     
 
-    return this.http.get<AirportScheduleResponse>(url,{headers:headerParams}).pipe(tap((data:AirportScheduleResponse) => {this.responseDepartures = data}),exhaustMap((data:AirportScheduleResponse) => forkJoin<Array<AirlineDataResponse>>(data.departures.slice(0,Math.min(count,data.departures.length - 1)).map((flight:Flight) => this.getAirlineLogo(flight.airline.name))).pipe(map((logos:Array<AirlineDataResponse>) => 
+  //   return this.http.get<AirportScheduleResponse>(url,{headers:headerParams}).pipe(tap((data:AirportScheduleResponse) => {this.responseDepartures = data}),exhaustMap((data:AirportScheduleResponse) => forkJoin(data.departures.slice(0,Math.min(count,data.departures.length - 1)).map((flight:Flight) => this.getAirlineLogo(flight.airline.name))).pipe(map((logos:AirlineLogoResponse[]) => 
 
-      logos.map((logo:AirlineDataResponse,index:number)=> {
-        return {
-          logo:  logo[0]?.logo_url,
-          flight:this.responseDepartures.departures[index],
-          type:"Departure",
-          airport:airportData
-        }
-      })
-    ))  ))
+  //     logos.map((logo:AirlineLogoResponse,index:number)=> {
+  //       return {
+  //         logo:  logo.logo_url,
+  //         flight:this.responseDepartures.departures[index],
+  //         type:"Departure",
+  //         airport:airportData
+  //       }
+  //     })
+  //   ))  ))
+  // }
+
+
+
+
+
+
+
+
+// done
+  getAirlineLogo(name:string):Observable<AirlineLogoResponse>{
+
+    // if (!env.RAPID_API_KEY1) {
+    //   return throwError(() => new Error('Configure RAPID_API_KEY1 in src/environments/environment.ts to load airline logos.'));
+    // }
+
+    let url = `http://127.0.0.1:8000/airlines/${encodeURIComponent(name)}/logo`
+
+    // let headerParams = new HttpHeaders({'X-RapidAPI-Key': env.RAPID_API_KEY1,
+    //                                     'X-RapidAPI-Host': 'airlines-by-api-ninjas.p.rapidapi.com'});
+
+
+    return this.http.get<AirlineLogoResponse>(url);
   }
 
 
 
-  getAirlineLogo(name:string):Observable<AirlineDataResponse>{
+    getAirportSuggestions(airportName:string):Observable<AirportSuggestionsResponse>{
 
-    if (!env.RAPID_API_KEY1) {
-      return throwError(() => new Error('Configure RAPID_API_KEY1 in src/environments/environment.ts to load airline logos.'));
-    }
-
-    let headerParams = new HttpHeaders({'X-RapidAPI-Key': env.RAPID_API_KEY1,
-                                        'X-RapidAPI-Host': 'airlines-by-api-ninjas.p.rapidapi.com'});
+      let url = `http://127.0.0.1:8000/airports/suggestions`
 
 
-    return this.http.get<AirlineDataResponse>(env.AIRLINES_API_URL,{headers:headerParams,params:new HttpParams().set('name',name)});
+
+    return this.http.get<AirportSuggestionsResponse>(url,{params:new HttpParams().set('name',airportName)});
   }
 
   
-  getAirportSuggestions(airportName:string):Observable<AirportSuggestionsResponse>{
+  // getAirportSuggestions(airportName:string):Observable<AirportSuggestionsResponse>{
 
-    if (!env.RAPID_API_KEY2) {
-      return throwError(() => new Error('Configure RAPID_API_KEY2 in src/environments/environment.ts to search airports.'));
-    }
+  //   if (!env.RAPID_API_KEY2) {
+  //     return throwError(() => new Error('Configure RAPID_API_KEY2 in src/environments/environment.ts to search airports.'));
+  //   }
 
-    let headerParams = new HttpHeaders({'X-RapidAPI-Key': env.RAPID_API_KEY2,
-                                        'X-RapidAPI-Host': 'aerodatabox.p.rapidapi.com'});
+  //   let headerParams = new HttpHeaders({'X-RapidAPI-Key': env.RAPID_API_KEY2,
+  //                                       'X-RapidAPI-Host': 'aerodatabox.p.rapidapi.com'});
 
-    return this.http.get<AirportSuggestionsResponse>(env.AIRPORT_SUGGESTIONS_API_URL,{headers:headerParams,params:new HttpParams().set('q',airportName).set('limit',5)});
-  }
+  //   return this.http.get<AirportSuggestionsResponse>(env.AIRPORT_SUGGESTIONS_API_URL,{headers:headerParams,params:new HttpParams().set('q',airportName).set('limit',5)});
+  // }
 
   getFlightData(iata:string):Observable<FullFlightCoords>{
-    if (!this.isLiveTrackingEnabled()) {
-      return throwError(() => new Error('Configure AIRLABS_API_KEY in src/environments/environment.ts to track aircraft.'));
-    }
 
-    const params = new HttpParams()
-      .set('flight_iata', iata.replace(/\s+/g, ''))
-      .set('api_key', env.AIRLABS_API_KEY);
+    let url = `http://127.0.0.1:8000/flights/${iata.replace(/\s+/g, '')}`
 
-    return this.http.get<AirLabsFlightResponse>(env.AIRLABS_API_URL, {params}).pipe(
+
+    return this.http.get<AirLabsFlightResponse>(url).pipe(
       switchMap(({response, error}) => {
         if (error) {
           return throwError(() => new Error(error.message || `AirLabs could not find flight ${iata}.`));
@@ -417,33 +431,10 @@ updateTrackedDepartures(departures:Array<Flight>,airportData:AirportData){
 
 
   getAirportData(icao:string):Observable<CompleteAirportInfo>{
-    if (!env.RAPID_API_KEY2) {
-      return throwError(() => new Error('Configure RAPID_API_KEY2 in src/environments/environment.ts to load airport details.'));
-    }
+
+    const url = `http://127.0.0.1:8000/airports/${icao}`
 
 
-    const url = `${env.AIRPORT_API_URL}/${icao}`
-
-
-    let headerParams = new HttpHeaders({'X-RapidAPI-Key': env.RAPID_API_KEY2,
-                                        'X-RapidAPI-Host': 'aerodatabox.p.rapidapi.com'});
-
-    return this.http.get<CompleteAirportInfo>(url,{headers:headerParams,params:new HttpParams().set('withTime','true')});
+    return this.http.get<CompleteAirportInfo>(url);
   }
-
-
-  getCompleteAirportData(icao:string):Observable<CompleteAirportInfo>{
-    if (!env.RAPID_API_KEY2) {
-      return throwError(() => new Error('Configure RAPID_API_KEY2 in src/environments/environment.ts to load airport details.'));
-    }
-
-    const url = `${env.AIRPORT_API_URL}/${icao}`
-
-
-    let headerParams = new HttpHeaders({'X-RapidAPI-Key': env.RAPID_API_KEY2,
-                                        'X-RapidAPI-Host': 'aerodatabox.p.rapidapi.com'});
-
-    return this.http.get<CompleteAirportInfo>(url,{headers:headerParams,params:new HttpParams().set('withTime','true')});
-  }
-
 }

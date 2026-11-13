@@ -2,13 +2,13 @@
 
 
 <div class="container">
-      <form class="d-flex" [formGroup]="form">
+      <form class="d-flex" [formGroup]="form" (ngSubmit)="search()">
         <div class="input-group mb-3 controls-container">
 
 <!-- <label><i class="fa-solid fa-magnifying-glass"></i></label> -->
           <!-- <button class="btn btn-outline-warning search-btn" type="submit" id="button-addon2"><i class="fa-solid fa-magnifying-glass"></i></button> -->
-          <button type="button" class="search-btn"  id="button-addon2"><i class="fa-solid fa-magnifying-glass"></i></button>
-          <input type="text" formControlName="searchAirport"  class="form-control movie-search" placeholder="Search for an airport" aria-label="Recipient's username" aria-describedby="button-addon2">
+          <input type="text" formControlName="searchAirport" class="form-control movie-search" placeholder="Search for an airport" aria-label="Search for an airport" aria-describedby="button-addon2">
+          <button type="submit" class="search-btn" id="button-addon2" aria-label="Search airports"><i class="fa-solid fa-magnifying-glass"></i></button>
 
 
           <div class="suggestions-container">

@@ -97,6 +97,7 @@
       
       <div class="col-2 flight-nr d-flex">
         <span>{{flightData.flight.number}}</span>
+       
         <button (click)="goToTrackingPage(flightData)" class="me-3 track-btn" [disabled]="!isLiveTrackingEnabled" [title]="!isLiveTrackingEnabled ? 'Live aircraft tracking is unavailable' : 'Track flight'">Track</button>
       </div>
       <div class="col-4 departure-airport">

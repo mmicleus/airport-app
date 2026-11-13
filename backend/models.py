@@ -5,12 +5,12 @@ from pydantic import BaseModel
 
 class Airline(BaseModel):
     name: str
-    iata: str
-    icao: str
+    iata: str | None = None
+    icao: str | None = None
 
 
 class Aircraft(BaseModel):
-    model: str
+    model: str | None = None
     reg: str | None = None
     modeS: str | None = None
 
@@ -56,7 +56,7 @@ class Flight(BaseModel):
     status: str
     codeshareStatus: str
     isCargo: bool
-    aircraft: Aircraft
+    aircraft: Aircraft | None = None
     airline: Airline
 
 
@@ -76,7 +76,7 @@ class AirportData(BaseModel):
     countryCode: str
     iata: str
     icao: str
-    localCode: str
+    localCode: str | None = None
     location: Coordinates
     municipalityName: str
     name: str
@@ -184,6 +184,10 @@ class AircraftPhotosResponse(BaseModel):
 
 
 # ---------- Airline logos ----------
+
+class AirlineLogoResponse(BaseModel):
+    logo_url: str
+
 
 class AirlineData(BaseModel):
     iata: str
