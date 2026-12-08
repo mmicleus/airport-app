@@ -14,7 +14,8 @@
                  aria-controls="airport-suggestions"
                  [attr.aria-expanded]="isListOpen"
                  [attr.aria-activedescendant]="activeIndex >= 0 ? optionId(activeIndex) : null"
-                 (keydown)="onSearchKeydown($event)">
+                 (keydown)="onSearchKeydown($event)"
+                 (focus)="onSearchFocus()">
           <button type="submit" class="search-btn" id="button-addon2" aria-label="Search airports"><i class="fa-solid fa-magnifying-glass"></i></button>
 
 
@@ -27,7 +28,11 @@
                 No airports found for '{{searchedTerm}}'
               </div>
 
-              <ul id="airport-suggestions" class="suggestions-list" role="listbox" aria-label="Airport suggestions" [hidden]="!isListOpen">
+              <div class="suggestions-header" *ngIf="isListOpen && showingRecent" aria-hidden="true">
+                <i class="fa-solid fa-clock-rotate-left me-2"></i>Recent searches
+              </div>
+
+              <ul id="airport-suggestions" class="suggestions-list" role="listbox" [attr.aria-label]="showingRecent ? 'Recent airports' : 'Airport suggestions'" [hidden]="!isListOpen">
                 <li *ngFor="let suggestion of airportSuggestions; let i = index"
                     [id]="optionId(i)"
                     role="option"
