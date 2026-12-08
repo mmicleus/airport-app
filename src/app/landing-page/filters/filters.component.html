@@ -7,15 +7,41 @@
 
 <!-- <label><i class="fa-solid fa-magnifying-glass"></i></label> -->
           <!-- <button class="btn btn-outline-warning search-btn" type="submit" id="button-addon2"><i class="fa-solid fa-magnifying-glass"></i></button> -->
-          <input type="text" formControlName="searchAirport" class="form-control movie-search" placeholder="Search for an airport" aria-label="Search for an airport" aria-describedby="button-addon2">
+          <input type="text" formControlName="searchAirport" class="form-control movie-search" placeholder="Search for an airport" aria-label="Search for an airport" aria-describedby="button-addon2"
+                 autocomplete="off"
+                 role="combobox"
+                 aria-autocomplete="list"
+                 aria-controls="airport-suggestions"
+                 [attr.aria-expanded]="isListOpen"
+                 [attr.aria-activedescendant]="activeIndex >= 0 ? optionId(activeIndex) : null"
+                 (keydown)="onSearchKeydown($event)">
           <button type="submit" class="search-btn" id="button-addon2" aria-label="Search airports"><i class="fa-solid fa-magnifying-glass"></i></button>
 
 
           <div class="suggestions-container">
-              <div (click)="loadAirport(suggestion)" class="suggestion d-flex justify-content-between" *ngFor="let suggestion of airportSuggestions" >
-                <span>{{suggestion.name}}</span>
-                <span>{{suggestion.icao}}</span>
+              <div class="suggestion-status" *ngIf="isLoading" role="status">
+                <i class="fa-solid fa-spinner fa-spin me-2" aria-hidden="true"></i>Searching…
               </div>
+
+              <div class="suggestion-status" *ngIf="!isLoading && airportSuggestions?.length === 0" role="status">
+                No airports found for '{{searchedTerm}}'
+              </div>
+
+              <ul id="airport-suggestions" class="suggestions-list" role="listbox" aria-label="Airport suggestions" [hidden]="!isListOpen">
+                <li *ngFor="let suggestion of airportSuggestions; let i = index"
+                    [id]="optionId(i)"
+                    role="option"
+                    [attr.aria-selected]="i === activeIndex"
+                    class="suggestion d-flex justify-content-between"
+                    [class.active]="i === activeIndex"
+                    (mouseenter)="activeIndex = i"
+                    (click)="loadAirport(suggestion)">
+                  <span class="suggestion-label">
+                    {{suggestion.name}}<span class="suggestion-place" *ngIf="suggestion.municipalityName || suggestion.countryCode"> · {{suggestion.municipalityName}}<ng-container *ngIf="suggestion.municipalityName && suggestion.countryCode">, </ng-container>{{suggestion.countryCode}}</span>
+                  </span>
+                  <span class="suggestion-code">{{suggestion.iata || suggestion.icao}}</span>
+                </li>
+              </ul>
 
               <!-- <div class="suggestion d-flex justify-content-between">
                 <span>Dublin International</span>

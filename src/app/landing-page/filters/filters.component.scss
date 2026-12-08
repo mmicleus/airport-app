@@ -63,6 +63,37 @@
   cursor: pointer;
 }
 
-.suggestion:hover{
+.suggestions-list{
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+// .active is set by both mouse hover and arrow keys, so the two never highlight different rows
+.suggestion.active{
   background-color: gray;
+}
+
+.suggestion-status{
+  padding:5px;
+  color: #6c6c6c;
+  font-style: italic;
+}
+
+.suggestion-label{
+  min-width: 0;
+  margin-right: 10px;
+}
+
+.suggestion-place{
+  color: #6c6c6c;
+}
+
+.suggestion.active .suggestion-place{
+  color: inherit;
+}
+
+.suggestion-code{
+  font-weight: 700;
+  flex-shrink: 0;
 }
