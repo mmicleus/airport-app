@@ -2,6 +2,17 @@ import { Injectable } from '@angular/core';
 import { UtilityService } from '../services/utility.service';
 import { CompleteFlightData,Flight } from '../services/network.service';
 
+export interface TrackingAvailability {
+  enabled:boolean,
+  // shown as the Track button's tooltip
+  reason:string
+}
+
+// arrivals: tracking is enabled for every status except these (and a missing status)
+const ARRIVAL_NO_TRACKING_STATUSES = ['Arrived', 'Canceled', 'CanceledUncertain', 'Unknown'];
+// departures: tracking is enabled only for this status
+const DEPARTURE_TRACKING_STATUS = 'Departed';
+
 @Injectable({
   providedIn: 'root'
 })
@@ -41,7 +52,7 @@ export class LandingPageUtilityService {
           return `Estimated ${this.utility.extractTime(arrival.flight.arrival.scheduledTime?.local ?? arrival.flight.arrival.scheduledTimeLocal)}`
         break;
         case "Delayed":
-          return `Delayed ${this.utility.extractTime(arrival.flight.arrival.revisedTime.local)}`
+          return this.getDelayedMessage(arrival.flight.arrival.revisedTime?.local);
         break;
         case "Canceled":
           return `Canceled`
@@ -49,6 +60,10 @@ export class LandingPageUtilityService {
         case "Approaching":
           return `Approaching`
         break;
+        case "EnRoute":
+          return `En Route`
+        case "Diverted":
+          return `Diverted`
         default:
           return `Unknown`;
       }
@@ -60,6 +75,8 @@ export class LandingPageUtilityService {
           return actualTime === 'Time unavailable' ? 'Departed' : `Departed ${actualTime}`;
         }
         break;
+        case "CheckIn":
+          return `Check-in`
         case "Boarding":
           return `Boarding`
         break;
@@ -70,18 +87,22 @@ export class LandingPageUtilityService {
           return `Expected ${this.utility.extractTime(arrival.flight.departure.scheduledTime?.local ?? arrival.flight.departure.scheduledTimeLocal)}`
         break;
         case "Delayed":
-          return `Delayed ${this.utility.extractTime(arrival.flight.departure.revisedTime.local)}`
+          return this.getDelayedMessage(arrival.flight.departure.revisedTime?.local);
         break;
         case "Canceled":
           return `Canceled`
         break;
+        case "EnRoute":
+          return `En Route`
+        case "Diverted":
+          return `Diverted`
         default:
           return `Unknown`;
       }
     }
 
 
-  
+
 
     return "Unknown";
   }
@@ -149,8 +170,12 @@ export class LandingPageUtilityService {
       break;
       case "Delayed":
       case "Canceled":
+      case "Diverted":
         return "#EB3E32"
       break;
+      case "EnRoute":
+      case "CheckIn":
+        return "#2eb51f"
       case "Departed":
         return "#2eb51f"
       break;
@@ -197,8 +222,54 @@ export class LandingPageUtilityService {
     return completeFlight.type === "Arrival" ? completeFlight.flight.departure.airport?.name : completeFlight.flight.arrival.airport?.name;
   }
 
-  getDelayTime(completeFlight:CompleteFlightData){
-    return completeFlight.type === "Arrival" ? completeFlight.flight.arrival.revisedTime.local : completeFlight.flight.departure.revisedTime.local;
+  // the new (revised) time of a delayed flight, or null when AeroDataBox didn't send one
+  getDelayTime(completeFlight:CompleteFlightData):string | null{
+    const movement = completeFlight.type === "Arrival" ? completeFlight.flight.arrival : completeFlight.flight.departure;
+    return movement.revisedTime?.local || null;
+  }
+
+  // Live positions (AirLabs) only exist while the aircraft is airborne, so tracking is enabled only for airborne statuses.
+  // Decided by the flight status alone; the tracking page still shows an error if AirLabs has no position.
+  //   Arrivals:   enabled unless Arrived, Canceled, CanceledUncertain, Unknown or missing
+  //               (an arriving flight marked Expected/Delayed is often already in the air)
+  //   Departures: enabled only when Departed
+  getTrackingAvailability(completeFlight:CompleteFlightData):TrackingAvailability{
+    const status = completeFlight.flight.status;
+
+    const isEnabled = completeFlight.type === 'Arrival'
+      ? !!status && !ARRIVAL_NO_TRACKING_STATUSES.includes(status)
+      : status === DEPARTURE_TRACKING_STATUS;
+
+    if (isEnabled) {
+      return { enabled:true, reason:'Track flight' };
+    }
+
+    return { enabled:false, reason:this.getNoTrackingReason(status) };
+  }
+
+  // tooltip for a disabled Track button
+  private getNoTrackingReason(status:string | null | undefined):string{
+    switch (status) {
+      case 'Canceled':
+      case 'CanceledUncertain':
+        return 'Flight canceled';
+      case 'Arrived':
+        return 'Flight has landed';
+      case 'Unknown':
+      case null:
+      case undefined:
+      case '':
+        return 'Flight status unknown';
+      default:
+        // departures that haven't left yet (Expected, Delayed, CheckIn, Boarding, GateClosed, ...)
+        return 'Tracking available after departure';
+    }
+  }
+
+  // "Delayed 14:35", or just "Delayed" when the revised time is unknown
+  private getDelayedMessage(revisedTime:string | null | undefined):string{
+    const time = this.utility.extractTime(revisedTime);
+    return time === 'Time unavailable' ? 'Delayed' : `Delayed ${time}`;
   }
 
 

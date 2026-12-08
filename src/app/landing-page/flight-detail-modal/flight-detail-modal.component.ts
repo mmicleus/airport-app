@@ -2,6 +2,7 @@ import { Component, Inject } from '@angular/core';
 import { MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { CompleteFlightData } from 'src/app/services/network.service';
 import { UtilityService } from 'src/app/services/utility.service';
+import { LandingPageUtilityService } from '../landing-page-utility.service';
 
 @Component({
   selector: 'app-flight-detail-modal',
@@ -10,7 +11,7 @@ import { UtilityService } from 'src/app/services/utility.service';
 })
 export class FlightDetailModalComponent {
 
-    constructor(@Inject(MAT_DIALOG_DATA) public data: CompleteFlightData,private utility:UtilityService){
+    constructor(@Inject(MAT_DIALOG_DATA) public data: CompleteFlightData,private utility:UtilityService,private tableUtility:LandingPageUtilityService){
       
     }
 
@@ -45,61 +46,9 @@ export class FlightDetailModalComponent {
       else return "---";
     }
 
+    // shared with the flight tables, so the modal and the tables always show the same status text
     getStatusMessage(){
-      let status = this.data.flight.status;
-      let flightType = this.data.type;
-  
-      if(flightType === 'Arrival'){
-        switch(status){
-          case "Arrived": {
-            const actualTime = this.utility.extractTime(this.data.flight.arrival.actualTime?.local ?? this.data.flight.arrival.actualTimeLocal);
-            return actualTime === 'Time unavailable' ? 'Arrived' : `Arrived ${actualTime}`;
-          }
-          break;
-          case "Expected":
-            return `Estimated ${this.utility.extractTime(this.data.flight.arrival.scheduledTime?.local ?? this.data.flight.arrival.scheduledTimeLocal)}`
-          break;
-          case "Delayed":
-            return `Delayed ${this.utility.extractTime(this.data.flight.arrival.revisedTime.local)}`
-          break;
-          case "Canceled":
-            return `Canceled`
-          break;
-          case "Approaching":
-            return `Approaching`
-          break;
-          default:
-            return `Unknown`;
-        }
-      }
-      else if(flightType === 'Departure'){
-        switch(status){
-          case "Departed": {
-            const actualTime = this.utility.extractTime(this.data.flight.departure.actualTime?.local ?? this.data.flight.departure.actualTimeLocal);
-            return actualTime === 'Time unavailable' ? 'Departed' : `Departed ${actualTime}`;
-          }
-          break;
-          case "Boarding":
-            return `Boarding`
-          break;
-          case "GateClosed":
-            return `Gate Closed`
-          break;
-          case "Expected":
-            return `Expected ${this.utility.extractTime(this.data.flight.departure.scheduledTime?.local ?? this.data.flight.departure.scheduledTimeLocal)}`
-          break;
-          case "Delayed":
-            return `Delayed ${this.utility.extractTime(this.data.flight.departure.revisedTime.local)}`
-          break;
-          case "Canceled":
-            return `Canceled`
-          break;
-          default:
-            return `Unknown`;
-        }
-      }
-  
-      return "Unknown";
+      return this.tableUtility.getStatusMessage(this.data);
     }
 
 
@@ -116,12 +65,10 @@ export class FlightDetailModalComponent {
       }
     }
 
+    // empty when the revised time is unknown, so the modal shows just "Delayed"
     getDelayDate(){
-
-      let status = this.data.flight.status;
-      let flightType = this.data.type;
-
-      return flightType === "Arrival" ? this.utility.getFormattedDate(this.data.flight.arrival.revisedTime.local) : this.utility.getFormattedDate(this.data.flight.departure.revisedTime.local);
+      const delayTime = this.tableUtility.getDelayTime(this.data);
+      return delayTime ? this.utility.getFormattedDate(delayTime) : '';
     }
 
     getSourceAirportIATA(){

@@ -69,8 +69,10 @@
               <span [ngStyle]="tableUtility.getSchTimeStyles(unit.completeFlightData)">{{utility.getFormattedDate(tableUtility.getSchTime(unit.completeFlightData))}}</span>
               <!-- <br> -->
               <div *ngIf="unit.completeFlightData.flight.status === 'Delayed'">
-              <span class="delayed-time" >{{utility.getFormattedDate(tableUtility.getDelayTime(unit.completeFlightData))}}</span>
+              <ng-container *ngIf="tableUtility.getDelayTime(unit.completeFlightData) as delayTime">
+              <span class="delayed-time" >{{utility.getFormattedDate(delayTime)}}</span>
               <br>
+              </ng-container>
                 <span class="delayed-time">Delayed</span>
               </div>
               </div>
@@ -106,7 +108,7 @@
                     <div class="card-time me-4">
                     <span class="fw-bold" [ngStyle]="tableUtility.getSchTimeStyles(flightData.completeFlightData)">{{utility.getFormattedTime(tableUtility.getSchTime(flightData.completeFlightData))}}</span>
                     <div *ngIf="flightData.completeFlightData.flight.status === 'Delayed'">
-                      <span class="delayed-time" >{{utility.getFormattedTime(tableUtility.getDelayTime(flightData.completeFlightData))}}</span>
+                      <span class="delayed-time" *ngIf="tableUtility.getDelayTime(flightData.completeFlightData) as delayTime">{{utility.getFormattedTime(delayTime)}}</span>
                       <!-- <br>
                         <span class="delayed-time">Delayed</span> -->
                     </div>

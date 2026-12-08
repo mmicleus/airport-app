@@ -50,7 +50,7 @@ interface TimeAndLocationData{
   actualTimeUtc:string,
   actualTime?:RevisedTime,
   scheduledTime:ScheduledTime,
-  revisedTime:RevisedTime,
+  revisedTime?:RevisedTime | null,
 
   terminal:string,
   gate:string,

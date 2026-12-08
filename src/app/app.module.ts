@@ -20,6 +20,7 @@ import { AlertComponent } from './shared/alert/alert.component';
 import { PaginationComponent } from './shared/pagination/pagination.component';
 import {MatPaginatorModule} from '@angular/material/paginator';
 import { AboutComponent } from './about/about.component';
+import { TrackingAvailabilityPipe } from './landing-page/tracking-availability.pipe';
 // import { CustomReusingStrategy, CustomRouteReuseStrategy } from './CustomReusingStrategy';
 
 
@@ -35,7 +36,8 @@ import { AboutComponent } from './about/about.component';
     TableComponent,
     AlertComponent,
     PaginationComponent,
-    AboutComponent
+    AboutComponent,
+    TrackingAvailabilityPipe
   ],
   imports: [
     BrowserModule,

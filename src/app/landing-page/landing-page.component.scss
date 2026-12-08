@@ -195,9 +195,19 @@
         color:#41454D;
       }
 
-      .track-btn:hover{
+      .track-btn:hover:not(:disabled){
         color:black;
         border:1px solid #41454D;
+      }
+
+      .track-btn:disabled{
+        color:#B6B9BF;
+        cursor:not-allowed;
+      }
+
+      .track-btn-wrapper{
+        display:inline-block;
+        height:fit-content;
       }
 
 

@@ -57,8 +57,9 @@ export class LandingPageComponent implements OnInit {
   errorMessage:string = '';
   flights!:Array<CompleteFlightData>;
   showingArrivals:boolean = true;
-  updateFrequencyInMins:number = 5;
+  updateFrequencyInMins:number = 3;
   intervalID:any;
+
   // requestConfig!:RequestConfig;
 
 
@@ -171,6 +172,19 @@ export class LandingPageComponent implements OnInit {
       // this.showingArrivals = true;
 
       if(!this.startingTime || !this.endingTime) return;
+
+      // move the window forward with the clock, so a page left open for hours still shows the flights around now.
+      // computeTimeframe uses the current time and only takes the UTC offset from the airport time, so no extra request is needed.
+      if(this.currentAirportTime){
+        try {
+          const timeframe = this.tableUtility.computeTimeframe(this.currentAirportTime);
+          this.startingTime = timeframe.startingTime;
+          this.endingTime = timeframe.endingTime;
+        } catch (error) {
+          // keep the previous window rather than stopping the refresh
+          console.error(error);
+        }
+      }
 
       if(this.s1) this.s1.unsubscribe();
 
@@ -549,7 +563,8 @@ getUpdatedDeparturesPage(){
     onFlightClick(event:Event,flightData:CompleteFlightData){
       let elem = event.target as HTMLElement;
 
-      if(elem.classList.contains("track-btn")) return;
+      // clicks on the Track button, or around a disabled one, shouldn't open the flight details
+      if(elem.closest(".track-btn-wrapper")) return;
 
       this.openDialog('0ms','0ms',flightData)
     }
@@ -569,8 +584,7 @@ getUpdatedDeparturesPage(){
 
     goToTrackingPage(flightData:CompleteFlightData){
       if(!this.isLiveTrackingEnabled) return;
-
-      console.log(flightData)
+      if(!this.tableUtility.getTrackingAvailability(flightData).enabled) return;
 
       this.trackingService.addTrackedFlight(flightData);
 
