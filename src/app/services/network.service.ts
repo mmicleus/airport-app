@@ -1,6 +1,6 @@
 import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
 import { Injectable } from '@angular/core';
-import { Observable, exhaustMap, forkJoin, map, of, switchMap, tap, throwError } from 'rxjs';
+import { Observable, catchError, exhaustMap, forkJoin, map, of, retry, shareReplay, switchMap, tap, throwError, timer } from 'rxjs';
 import { UtilityService } from './utility.service';
 import {environment as env} from 'src/environments/environment';
 
@@ -263,7 +263,15 @@ export class NetworkService {
 
     
 
-    return forkJoin(flights.map((flight) => this.getAirlineLogo(flight.airline.name))).pipe(map((response:AirlineLogoResponse[]) => {
+    // a logo is optional: one failed or impossible lookup must not fail the whole page
+    const noLogo:AirlineLogoResponse = {logo_url:''};
+    const logoRequests = flights.map((flight) => {
+      const name = flight.airline?.name?.trim();
+      if(!name) return of(noLogo);
+      return this.getAirlineLogo(name).pipe(catchError(() => of(noLogo)));
+    });
+
+    return forkJoin(logoRequests).pipe(map((response:AirlineLogoResponse[]) => {
 
       return response.map((airline,index) => {
 
@@ -277,27 +285,6 @@ export class NetworkService {
     }))
   }
 
-
-
-  updateTrackedFlights(arrivals:Array<Flight>,departures:Array<Flight>,airportData:AirportData){
-      return forkJoin(
-        this.getPageData(arrivals,"Arrival",airportData),
-        this.getPageData(departures,"Departure",airportData)
-        )
-}
-
-
-updateTrackedArrivals(arrivals:Array<Flight>,airportData:AirportData){
-
-  return this.getPageData(arrivals,"Arrival",airportData)
-    
-}
-
-
-updateTrackedDepartures(departures:Array<Flight>,airportData:AirportData){
- 
-  return this.getPageData(departures,"Departure",airportData)
-}
 
 
   // getDepartures(count:number,airportData:AirportData):Observable<Array<CompleteFlightData>>{
@@ -388,8 +375,8 @@ updateTrackedDepartures(departures:Array<Flight>,airportData:AirportData){
         }
 
         return forkJoin([
-          this.getAirportData(flight.dep_icao),
-          this.getAirportData(flight.arr_icao)
+          this.getRouteAirportData(flight.dep_icao),
+          this.getRouteAirportData(flight.arr_icao)
         ]).pipe(map(([source, destination]) => {
           if (!source.location || !destination.location ||
             !Number.isFinite(source.location.lat) || !Number.isFinite(source.location.lon) ||
@@ -436,5 +423,39 @@ updateTrackedDepartures(departures:Array<Flight>,airportData:AirportData){
 
 
     return this.http.get<CompleteAirportInfo>(url);
+  }
+
+
+  // airport lookups for the tracking map, shared per ICAO. Several tracked flights often use the same airport,
+  // and loading them all at once used to send a burst of identical requests that the provider rate-limited (429).
+  // Not for the landing page: it needs a fresh currentTime, and this keeps the first response.
+  private routeAirports = new Map<string, Observable<CompleteAirportInfo>>();
+
+  getRouteAirportData(icao:string):Observable<CompleteAirportInfo>{
+    const key = icao.trim().toUpperCase();
+
+    let request = this.routeAirports.get(key);
+    if(!request){
+      request = this.getAirportData(key).pipe(
+        // retry rate limits (429), network/CORS failures (0) and server errors, waiting a little longer each time
+        retry({
+          count: 2,
+          delay: (err, attempt) => {
+            const status = err?.status;
+            if(status === 429 || status === 0 || status >= 500) return timer(1000 * attempt);
+            return throwError(() => err);
+          }
+        }),
+        // forget a failed lookup, so the next refresh asks again
+        catchError((err) => {
+          this.routeAirports.delete(key);
+          return throwError(() => err);
+        }),
+        shareReplay(1)
+      );
+      this.routeAirports.set(key, request);
+    }
+
+    return request;
   }
 }

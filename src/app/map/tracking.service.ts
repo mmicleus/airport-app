@@ -15,7 +15,6 @@ export class TrackingService {
   
   trackedFlightsUpdated:Subject<Array<CompleteData>> = new Subject<Array<CompleteData>>
 
-  onTrackedFlightsChanged:Subject<Array<CompleteFlightData>> = new Subject<Array<CompleteFlightData>>
   // selectedFlightsUpdated:Subject<Array<CompleteData>> = new Subject<Array<CompleteData>>();
 
   trackedFlights:Array<CompleteFlightData> = [];
@@ -30,12 +29,6 @@ export class TrackingService {
 
   getTrackedFlights():Array<CompleteFlightData>{
     return [...this.trackedFlights]
-  }
-
-  trackedFlightsChanged(flights:Array<CompleteFlightData>){
-        this.trackedFlights = [...flights];
-        console.log("Made it!")
-        this.onTrackedFlightsChanged.next([...this.trackedFlights])
   }
 
 

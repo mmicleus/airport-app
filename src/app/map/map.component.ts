@@ -1,6 +1,6 @@
 import { Component,ElementRef,Input, OnDestroy,OnInit, ViewChild } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
-import {Subscription, catchError, forkJoin, map, of} from 'rxjs'
+import {Observable, Subscription, catchError, forkJoin, map, of} from 'rxjs'
 import { CompleteAirportInfo, CompleteFlightData, Coords, FullFlightCoords, NetworkService } from 'src/app/services/network.service';
 import { TrackingService } from './tracking.service';
 
@@ -24,7 +24,9 @@ export interface CompleteData{
   // Contains flight data
   completeFlightData:CompleteFlightData,
   markerColor:string,
-  shown:boolean
+  shown:boolean,
+  // true while live tracking has failed and the aircraft is placed halfway along the route
+  estimated?:boolean
 }
 
 
@@ -57,11 +59,10 @@ export class MapComponent implements OnDestroy,OnInit {
   trackingErrors:string[] = [];
   trackingUnavailable = false;
   // selectedFlights:Array<CompleteData> = [];
-  intervalInMinutes = 5;
+  intervalInMinutes = 1;
   intervalID!:any;
 
 
-    sub1!:Subscription;
     sub2!:Subscription;
     sub3!:Subscription;
     display:any;
@@ -91,10 +92,8 @@ export class MapComponent implements OnDestroy,OnInit {
 
     this.getTrackedFlights(trackedFlights);
 
-   this.sub1 =  this.trackingService.onTrackedFlightsChanged.subscribe((response:any) => {
-      console.log("update occured!!!")
-      this.updateTrackedFlights();
-    })
+    // refresh live positions on our own timer, by flight number, independent of the airport selected on the landing page
+    this.intervalID = setInterval(this.updateTrackedFlights.bind(this), this.intervalInMinutes * 60000);
 
     }
 
@@ -102,10 +101,6 @@ export class MapComponent implements OnDestroy,OnInit {
     ngOnDestroy(): void {
 
       if(this.intervalID) clearInterval(this.intervalID)
-
-      if(this.sub1){
-        this.sub1.unsubscribe();
-      }
 
       if(this.sub2){
         this.sub2.unsubscribe();
@@ -161,17 +156,17 @@ export class MapComponent implements OnDestroy,OnInit {
           }
         }),
         catchError((err) => {
-          
+
           console.error(`Flight tracking request failed for ${flight.flight.number} (HTTP ${err?.status ?? 'unknown'}).`);
-          this.trackingService.removeTrackedFlight(flight.flight.number);  
-          this.showTrackingError(flight.flight.number);
-          return of(null)
+          // keep the flight tracked: a failed lookup is often temporary, and the next refresh retries it.
+          // meanwhile show the aircraft halfway along its route
+          return this.getEstimatedFlightData(flight, true);
 
-        } )) } 
+        } )) }
 
-        // catchError((err) => {console.log(err);return of('Oops!')})) } 
-        
-        
+        // catchError((err) => {console.log(err);return of('Oops!')})) }
+
+
         ) ).subscribe(this.handleComplexResponse.bind(this))
       // forkJoin( flights.map( (flight:CompleteFlightData) => this.networkService.getFlightData(flight.flight.number).pipe(catchError((err) => {console.log(err);return of('Oops!')})) ) ).subscribe(this.handleComplexResponse.bind(this))
     }
@@ -198,6 +193,8 @@ export class MapComponent implements OnDestroy,OnInit {
 
     this.sub3 = forkJoin( flights.map( (flight:CompleteFlightData) => { return this.networkService.getFlightData(flight.flight.number).pipe(
         map((response) => {
+          // live data replaces any estimated position
+          this.clearTrackingErrors(flight.flight.number);
           return {
           coords:response,
           completeFlightData:flight,
@@ -208,9 +205,13 @@ export class MapComponent implements OnDestroy,OnInit {
         catchError((err) => {
           
           console.error(`Flight tracking request failed for ${flight.flight.number} (HTTP ${err?.status ?? 'unknown'}).`);
-          this.trackingService.removeTrackedFlight(flight.flight.number);  
-          this.showTrackingError(flight.flight.number);
-          return of(null)
+          // keep the flight tracked and fall back to its last known position until a refresh succeeds;
+          // with no position yet, show the aircraft halfway along its route
+          const lastKnown = this.trackedFlights.find(f => f.completeFlightData.flight.number === flight.flight.number);
+          if(!lastKnown) return this.getEstimatedFlightData(flight, true);
+
+          if(!lastKnown.estimated) this.showTrackingError(flight.flight.number);
+          return of(lastKnown)
 
         } )) } 
 
@@ -221,14 +222,107 @@ export class MapComponent implements OnDestroy,OnInit {
       // forkJoin( flights.map( (flight:CompleteFlightData) => this.networkService.getFlightData(flight.flight.number).pipe(catchError((err) => {console.log(err);return of('Oops!')})) ) ).subscribe(this.handleComplexResponse.bind(this))
     }
 
-    private showTrackingError(flightNumber?:string){
-      const message = flightNumber
-        ? `Could not track flight ${flightNumber}. No live data available.`
-        : 'Could not track flight. No live data available.';
+    // builds a map entry for a flight with no live position: the aircraft sits at the midpoint of its route,
+    // pointing towards the destination. Emits null when the route's airports can't be resolved.
+    private getEstimatedFlightData(flight:CompleteFlightData, shown:boolean):Observable<CompleteData | null>{
+      const isArrival = flight.type === "Arrival";
+      const srcIcao = isArrival ? flight.flight.departure?.airport?.icao : flight.airport?.icao;
+      const destIcao = isArrival ? flight.airport?.icao : flight.flight.arrival?.airport?.icao;
+
+      if(!srcIcao || !destIcao){
+        this.showTrackingError(flight.flight.number);
+        return of(null);
+      }
+
+      return forkJoin([
+        this.networkService.getRouteAirportData(srcIcao),
+        this.networkService.getRouteAirportData(destIcao)
+      ]).pipe(
+        map(([source, destination]) => {
+          if(!source.location || !destination.location ||
+            !Number.isFinite(source.location.lat) || !Number.isFinite(source.location.lon) ||
+            !Number.isFinite(destination.location.lat) || !Number.isFinite(destination.location.lon)){
+            throw new Error(`Airport coordinates are missing for flight ${flight.flight.number}`);
+          }
+
+          const srcCoords = {lat:source.location.lat, lng:source.location.lon};
+          const destCoords = {lat:destination.location.lat, lng:destination.location.lon};
+          const midpoint = this.getGreatCircleMidpoint(srcCoords, destCoords);
+
+          this.showTrackingError(flight.flight.number, true);
+
+          const estimate:CompleteData = {
+            coords:{
+              srcAirport:{completeData:source, fullName:source.fullName, coords:srcCoords},
+              destAirport:{completeData:destination, fullName:destination.fullName, coords:destCoords},
+              geography:{
+                altitude:0,
+                direction:this.getBearing(midpoint, destCoords),
+                aircraftCoords:midpoint
+              },
+              status:flight.flight.status ?? 'Unknown'
+            },
+            completeFlightData:flight,
+            markerColor:"",
+            shown,
+            estimated:true
+          };
+          return estimate;
+        }),
+        catchError((err) => {
+          console.error(`Could not place an estimated position for ${flight.flight.number}.`, err);
+          this.showTrackingError(flight.flight.number);
+          return of(null);
+        })
+      );
+    }
+
+    private toRadians(deg:number){ return deg * Math.PI / 180; }
+    private toDegrees(rad:number){ return rad * 180 / Math.PI; }
+
+    // midpoint along the shortest path over the globe, so it lies on the route line drawn between the airports
+    private getGreatCircleMidpoint(a:Coords, b:Coords):Coords{
+      const lat1 = this.toRadians(a.lat), lat2 = this.toRadians(b.lat);
+      const lng1 = this.toRadians(a.lng);
+      const dLng = this.toRadians(b.lng - a.lng);
+
+      const bx = Math.cos(lat2) * Math.cos(dLng);
+      const by = Math.cos(lat2) * Math.sin(dLng);
+
+      const lat = Math.atan2(Math.sin(lat1) + Math.sin(lat2), Math.sqrt((Math.cos(lat1) + bx) ** 2 + by ** 2));
+      const lng = lng1 + Math.atan2(by, Math.cos(lat1) + bx);
+
+      return {lat:this.toDegrees(lat), lng:((this.toDegrees(lng) + 540) % 360) - 180};
+    }
+
+    // compass heading in degrees (0 = north) from one point towards another
+    private getBearing(from:Coords, to:Coords):number{
+      const lat1 = this.toRadians(from.lat), lat2 = this.toRadians(to.lat);
+      const dLng = this.toRadians(to.lng - from.lng);
+
+      const y = Math.sin(dLng) * Math.cos(lat2);
+      const x = Math.cos(lat1) * Math.sin(lat2) - Math.sin(lat1) * Math.cos(lat2) * Math.cos(dLng);
+
+      return (this.toDegrees(Math.atan2(y, x)) + 360) % 360;
+    }
+
+    private showTrackingError(flightNumber?:string, estimated = false){
+      const message = !flightNumber
+        ? 'Could not track flight. No live data available.'
+        : estimated
+          ? `No live data for flight ${flightNumber}. Showing an estimated position halfway along the route.`
+          : `Could not track flight ${flightNumber}. No live data available.`;
+      // refreshes run every interval, so don't stack the same message
+      if(this.trackingErrors.includes(message)) return;
       this.trackingErrors = [
         ...this.trackingErrors,
         message
       ];
+    }
+
+    // once live data arrives for a flight, its earlier "no live data" messages no longer apply
+    private clearTrackingErrors(flightNumber:string){
+      this.trackingErrors = this.trackingErrors.filter(message => !message.includes(`flight ${flightNumber}.`));
     }
 
     dismissTrackingError(index:number){
@@ -455,6 +549,7 @@ export class MapComponent implements OnDestroy,OnInit {
            <div class="flight-nr" style="font-weight:bold; font-size:1.4rem;">${flight.completeFlightData.flight.number}</div>
        </div>
    </div>
+   ${flight.estimated ? `<div class="mb-2" style="font-weight:bold; font-size:0.9rem;">Estimated position (no live data)</div>` : ''}
    <div class="info-flight-details mb-2" style="display: flex;">
        <div class="source-airport">
            <span class="iata-code" style="font-weight:bold; font-size:1.2rem;">${flight.coords.srcAirport.completeData.iata}</span>
@@ -499,7 +594,7 @@ export class MapComponent implements OnDestroy,OnInit {
            <div style="font-weight:bold; font-size:1.2rem;">Altitude</div>
 
          <span style="font-weight:bold; font-size:0.9rem;">
-           <span>${flight.coords.geography.altitude}</span> <span>m</span>
+           <span>${flight.estimated ? 'Unknown' : `${flight.coords.geography.altitude} m`}</span>
        </span>   
            
        </div>
@@ -815,12 +910,23 @@ export class MapComponent implements OnDestroy,OnInit {
     //          } 
     // }
 
-    getLocationIcon(color:string){
+    // the pin SVGs are 1em tall (16px by default) with a 384x512 viewBox, i.e. 12x16px; drawn here at 1.2x that
+    private readonly airportMarkerScale = 1.5;
+
+    getLocationIcon(color:string):google.maps.Icon{
 
       // let color = this.getColorByIndex(index)
-      
-      return `assets/markers/location-${color}.svg`
-             
+
+      const width = 12 * this.airportMarkerScale;
+      const height = 16 * this.airportMarkerScale;
+
+      return {
+        url:`assets/markers/location-${color}.svg`,
+        scaledSize:new google.maps.Size(width, height),
+        // keep the pin's tip on the airport
+        anchor:new google.maps.Point(width / 2, height)
+      }
+
     }
 
     getCircleIcon(color:string){

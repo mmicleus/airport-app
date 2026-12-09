@@ -254,66 +254,6 @@ export class LandingPageComponent implements OnInit {
     })
   }
 
-  getMatchingFlights(trackedFlights:Array<CompleteFlightData>, flights:Array<Flight>){
-
-    return flights.filter(f => trackedFlights.map(elem => elem.flight.number).includes(f.number))
-  }
-
-
-  updateTrackedFlights(){
-    let trackedArrivals = this.getMatchingFlights(this.trackingService.getTrackedFlights(), this.fullArrivalsList);
-
-    let trackedDepartures = this.getMatchingFlights(this.trackingService.getTrackedFlights(), this.fullDeparturesList);
-
-
-    console.log("tracked arrivals:")
-
-    console.log(trackedArrivals)
-
-    console.log("tracked departures:")
-
-    console.log(trackedDepartures)
-
-    if(trackedArrivals.length > 0 && trackedDepartures.length > 0){
-      this.networkService.updateTrackedFlights(trackedArrivals,trackedDepartures,this.currentAirport).subscribe((response:any) => {
-
-        // this.trackingService.trackedFlights = [...response[0],...response[1]]
-        this.trackingService.trackedFlightsChanged([...response[0],...response[1]])
-  
-        console.log("trackingService.trackedFlights:");
-        console.log(this.trackingService.trackedFlights)
-      })
-    }else if(trackedArrivals.length > 0){
-      this.networkService.updateTrackedArrivals(trackedArrivals,this.currentAirport).subscribe((response:any) => {
-
-
-        console.log("REACCCCCCCCHHHHHHHHEEEEEED");
-
-        // this.trackingService.trackedFlights = response;
-        this.trackingService.trackedFlightsChanged(response)
-  
-        console.log("trackingService.trackedFlights:");
-        console.log(this.trackingService.trackedFlights)
-      })
-    }else{
-      this.networkService.updateTrackedDepartures(trackedDepartures,this.currentAirport).subscribe((response:any) => {
-
-        // this.trackingService.trackedFlights = response;
-        this.trackingService.trackedFlightsChanged(response)
-  
-        console.log("trackingService.trackedFlights:");
-        console.log(this.trackingService.trackedFlights)
-      })
-    }
-
-    
-
-   
-
-
-  }
-
-
 
     receiveUpdatedAirportSchedule(response:AirportScheduleResponse){
       console.log(response);
@@ -344,8 +284,6 @@ export class LandingPageComponent implements OnInit {
       console.log("Updated Departures List")
       console.log(this.fullDeparturesList)
 
-
-      this.updateTrackedFlights();
 
       
       

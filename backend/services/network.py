@@ -44,6 +44,7 @@ async def getScheduledFlights(client:httpx.AsyncClient,icao:str, startingTime:st
 
 
 
+
 # will return the airline logo url or an empty string if not available
 async def get_airline_logo(client: httpx.AsyncClient, airline_name: str) -> str:
 
@@ -193,6 +194,12 @@ async def get_airport_data(client: httpx.AsyncClient, icao: str) -> CompleteAirp
        
     try:
         response = await client.get(url, params=queryParams,headers=headerParams)
+
+        # pass the rate limit on as a 429, so the frontend can retry
+        if response.status_code == 429:
+            print(f"Airport lookup for {icao} rate limited by the provider")
+            raise HTTPException(status_code=429, detail="Airport data provider rate limit reached, try again shortly")
+
         # raise an error if an error status code received (3xx , 4xx or 5xx)
         response.raise_for_status()
 
@@ -201,9 +208,7 @@ async def get_airport_data(client: httpx.AsyncClient, icao: str) -> CompleteAirp
         # converting the json object into a AirLabsFlightResponse(BaseModel) object
         return CompleteAirportInfo.model_validate(payload)
 
-    except Exception as e:
-                print(repr(e))
-                raise 
+    # handled HTTPExceptions get CORS headers; an unhandled exception would reach the browser only as net::ERR_FAILED
     except httpx.TimeoutException:
         raise HTTPException(status_code=504, detail="Airport data provider timed out")
     except httpx.HTTPStatusError:

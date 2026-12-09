@@ -29,6 +29,8 @@ asyncClientDep = Annotated[httpx.AsyncClient,Depends(getAsyncClient)]
 
 
 
+
+
 app = FastAPI(lifespan=lifespan)
 
 # this will allow request from a different origin
@@ -55,14 +57,25 @@ async def getFlights(httpClient:asyncClientDep,icao:str,start:Annotated[str,Afte
 
     return result
 
+# cache for airline logos to avoid fetching the same logo multiple times
+logos_cache = {}
 
+# maximum number of logos to cache
+max_cache_size = 5000  
 # fetches the airline's logo and returns it as part of an object
-@app.get("/airlines/{name}/logo",response_model=AirlineLogoResponse)
+# {name:path} lets an airline name contain "/" (the encoded %2F is decoded before routing)
+@app.get("/airlines/{name:path}/logo",response_model=AirlineLogoResponse)
 async def getAirlineLogo(httpClient:asyncClientDep,name:str):
 
+    if name in logos_cache:
+        result = logos_cache[name]
+        print(f"Using cached logo for {name}")
+    else:
     # will return the airline logo url or an empty string if not available
-    result = await get_airline_logo(httpClient,name)
-
+        result = await get_airline_logo(httpClient,name)
+        if result and len(logos_cache) < max_cache_size:
+            logos_cache[name] = result
+            print(f"Caching logo for {name}")
 
     return AirlineLogoResponse(logo_url=result)
 
