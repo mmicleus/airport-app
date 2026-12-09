@@ -1,4 +1,4 @@
-from fastapi import FastAPI,Depends, Request,Body
+from fastapi import FastAPI,Depends, Request,Body,APIRouter
 from config import settings
 
 # DEMO_MODE=true serves recorded data (services/demo.py) instead of calling the flight APIs (services/network.py);
@@ -40,10 +40,19 @@ asyncClientDep = Annotated[httpx.AsyncClient,Depends(getAsyncClient)]
 
 app = FastAPI(lifespan=lifespan)
 
+# serving the frontend under /app (the Angular app is built into backend/dist)
+
+router = APIRouter()
+
+router.frontend("/", directory="dist", fallback="index.html")
+app.include_router(router, prefix="/app")
+
+
 # this will allow request from a different origin
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://localhost:4200"],
+    # allow_origins=settings.ALLOWED_ORIGINS,
     allow_methods=["*"],
     allow_headers=["*"],
 )
