@@ -5,6 +5,7 @@ Summary: Add your description here
 Author-email: MarikMicle007 <X00229865@myTUDublin.ie>
 Requires-Python: >=3.13
 Description-Content-Type: text/markdown
+Requires-Dist: fastapi-cloud-cli>=0.29.1
 Requires-Dist: fastapi[standard]>=0.162.4
 Requires-Dist: httpx>=0.28.1
 Requires-Dist: python-dotenv>=1.2.4

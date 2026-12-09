@@ -240,7 +240,9 @@ export class NetworkService {
 
  
 
-    let full_url = `http://127.0.0.1:8000/airports/${airportData.icao}/schedule`
+    // let full_url = `http://127.0.0.1:8000/airports/${airportData.icao}/schedule`
+
+    let full_url = `${env.apiUrl}/airports/${airportData.icao}/schedule`
 
     let params = new HttpParams().set('start',startingTime).set('end',endingTime)
 
@@ -323,7 +325,9 @@ export class NetworkService {
     //   return throwError(() => new Error('Configure RAPID_API_KEY1 in src/environments/environment.ts to load airline logos.'));
     // }
 
-    let url = `http://127.0.0.1:8000/airlines/${encodeURIComponent(name)}/logo`
+    // let url = `http://127.0.0.1:8000/airlines/${encodeURIComponent(name)}/logo`
+
+    let url = `${env.apiUrl}/airlines/${encodeURIComponent(name)}/logo`
 
     // let headerParams = new HttpHeaders({'X-RapidAPI-Key': env.RAPID_API_KEY1,
     //                                     'X-RapidAPI-Host': 'airlines-by-api-ninjas.p.rapidapi.com'});
@@ -336,7 +340,9 @@ export class NetworkService {
 
     getAirportSuggestions(airportName:string):Observable<AirportSuggestionsResponse>{
 
-      let url = `http://127.0.0.1:8000/airports/suggestions`
+
+      let url = `${env.apiUrl}/airports/suggestions`
+      // let url = `http://127.0.0.1:8000/airports/suggestions`
 
 
 
@@ -358,7 +364,7 @@ export class NetworkService {
 
   getFlightData(iata:string):Observable<FullFlightCoords>{
 
-    let url = `http://127.0.0.1:8000/flights/${iata.replace(/\s+/g, '')}`
+    let url = `${env.apiUrl}/flights/${iata.replace(/\s+/g, '')}`
 
 
     return this.http.get<AirLabsFlightResponse>(url).pipe(
@@ -424,7 +430,7 @@ export class NetworkService {
 
   getStatus():Observable<{demo:boolean}>{
     if(!this.status$){
-      this.status$ = this.http.get<{demo:boolean}>(`http://127.0.0.1:8000/status`).pipe(
+      this.status$ = this.http.get<{demo:boolean}>(`${env.apiUrl}/status`).pipe(
         catchError(() => of({demo:false})),
         shareReplay(1)
       );
@@ -435,7 +441,7 @@ export class NetworkService {
 
   getAirportData(icao:string):Observable<CompleteAirportInfo>{
 
-    const url = `http://127.0.0.1:8000/airports/${icao}`
+    const url = `${env.apiUrl}/airports/${icao}`
 
 
     return this.http.get<CompleteAirportInfo>(url);
