@@ -356,3 +356,29 @@
   white-space:nowrap;
   height:fit-content;
 }
+
+
+// alert bell beside the Track button; filled blue while the flight is watched
+.alert-btn{
+  width:1.9rem;
+  height:1.9rem;
+  padding:0;
+  border:1px solid #dee2e6;
+  border-radius:50%;
+  background:#fff;
+  color:#5f6670;
+  flex-shrink:0;
+  transition:background-color 0.2s ease-out, color 0.2s ease-out;
+}
+
+.alert-btn:hover,
+.alert-btn:focus-visible{
+  border-color:#00b6ff;
+  color:#006aa3;
+}
+
+.alert-btn.active{
+  border-color:#00b6ff;
+  background:#00b6ff;
+  color:#212529;
+}

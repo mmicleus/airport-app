@@ -1,0 +1,19 @@
+<div class="flight-alerts" aria-live="polite" *ngIf="alerts$ | async as alerts">
+
+    <div class="flight-alert" *ngFor="let alert of alerts; trackBy: trackById" [ngClass]="'kind-' + alert.kind" role="status">
+        <i class="fa-solid kind-icon" [ngClass]="icon(alert.kind)" aria-hidden="true"></i>
+
+        <div class="flight-alert-body">
+            <div class="flight-alert-title">{{ alert.flightNumber }} · {{ alert.title }}</div>
+            <div class="flight-alert-detail">{{ alert.detail }}</div>
+            <div class="flight-alert-time">{{ alert.receivedAt | date:'HH:mm' }}</div>
+        </div>
+
+        <button type="button" class="flight-alert-close" (click)="dismiss(alert.id)" aria-label="Dismiss alert">
+            <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+        </button>
+    </div>
+
+    <button type="button" class="dismiss-all" *ngIf="alerts.length > 1" (click)="dismissAll()">Dismiss all</button>
+
+</div>

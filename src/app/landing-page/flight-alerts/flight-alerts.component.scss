@@ -1,0 +1,91 @@
+// stacked alerts in the bottom-right corner; the accent colours match the status pills
+
+.flight-alerts {
+  position: fixed;
+  right: 1rem;
+  bottom: 1rem;
+  z-index: 1050;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.5rem;
+  width: min(22rem, calc(100vw - 2rem));
+}
+
+.flight-alert {
+  --accent: #5f6670;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  width: 100%;
+  padding: 0.75rem 0.75rem 0.75rem 0.9rem;
+  border-left: 4px solid var(--accent);
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: rgba(0, 0, 0, 0.25) 0 2px 10px;
+  color: #212529;
+  animation: slide-in 0.25s ease-out;
+}
+
+.kind-departed, .kind-landed { --accent: #1e7e34; }
+.kind-approaching { --accent: #5b3fc4; }
+.kind-delayed { --accent: #ad4b00; }
+.kind-canceled, .kind-diverted { --accent: #c62828; }
+
+.kind-icon {
+  margin-top: 0.15rem;
+  color: var(--accent);
+  font-size: 1.1rem;
+}
+
+.flight-alert-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.flight-alert-title {
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.flight-alert-detail {
+  font-size: 0.9rem;
+}
+
+.flight-alert-time {
+  margin-top: 0.2rem;
+  font-size: 0.75rem;
+  color: #5f6670;
+}
+
+.flight-alert-close {
+  border: none;
+  background: transparent;
+  color: #5f6670;
+  padding: 0 0.25rem;
+  cursor: pointer;
+}
+
+.flight-alert-close:hover {
+  color: #212529;
+}
+
+.dismiss-all {
+  border: 1px solid #dee2e6;
+  border-radius: 999px;
+  background: #fff;
+  color: #006aa3;
+  font-size: 0.8rem;
+  font-weight: 600;
+  padding: 0.2rem 0.75rem;
+  cursor: pointer;
+}
+
+.dismiss-all:hover {
+  background: #e6f6fd;
+}
+
+@keyframes slide-in {
+  from { opacity: 0; transform: translateY(0.5rem); }
+  to { opacity: 1; transform: none; }
+}

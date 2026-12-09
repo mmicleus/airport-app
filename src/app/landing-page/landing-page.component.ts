@@ -12,6 +12,7 @@ import { TrackingService } from '../map/tracking.service';
 import {MatPaginatorModule} from '@angular/material/paginator';
 import { PaginationComponent } from '../shared/pagination/pagination.component';
 import { PaginationService } from '../services/pagination.service';
+import { FlightAlertService } from './flight-alerts/flight-alert.service';
 
 export interface RequestConfig{
   resetPaginator:boolean,
@@ -85,7 +86,8 @@ export class LandingPageComponent implements OnInit {
       public dataService:DataService,public router:Router ,
       public dialog:MatDialog,
       private trackingService:TrackingService,
-      private pagService:PaginationService
+      private pagService:PaginationService,
+      public alerts:FlightAlertService
       ){
       
     }
@@ -197,6 +199,8 @@ export class LandingPageComponent implements OnInit {
     receiveAirportSchedule(response:AirportScheduleResponse){
       console.log(response);
 
+      this.alerts.check(response.arrivals, response.departures);
+
       this.fullArrivalsList = response.arrivals;
 
       this.tableUtility.orderScheduleByTime(this.fullArrivalsList,"Arrivals")
@@ -257,6 +261,9 @@ export class LandingPageComponent implements OnInit {
 
     receiveUpdatedAirportSchedule(response:AirportScheduleResponse){
       console.log(response);
+
+      // watched flights are compared with every refresh (every updateFrequencyInMins)
+      this.alerts.check(response.arrivals, response.departures);
 
 
       // this.fullArrivalsList = this.filterArrivals(response.arrivals);
@@ -502,7 +509,7 @@ getUpdatedDeparturesPage(){
       let elem = event.target as HTMLElement;
 
       // clicks on the Track button, or around a disabled one, shouldn't open the flight details
-      if(elem.closest(".track-btn-wrapper")) return;
+      if(elem.closest(".track-btn-wrapper") || elem.closest(".alert-btn")) return;
 
       this.openDialog('0ms','0ms',flightData)
     }

@@ -18,6 +18,7 @@ import { MapComponent } from './map/map.component';
 import { TableComponent } from './map/table/table.component';
 import { AlertComponent } from './shared/alert/alert.component';
 import { PaginationComponent } from './shared/pagination/pagination.component';
+import { FlightAlertsComponent } from './landing-page/flight-alerts/flight-alerts.component';
 import {MatPaginatorModule} from '@angular/material/paginator';
 import { AboutComponent } from './about/about.component';
 import { TrackingAvailabilityPipe } from './landing-page/tracking-availability.pipe';
@@ -37,7 +38,8 @@ import { TrackingAvailabilityPipe } from './landing-page/tracking-availability.p
     AlertComponent,
     PaginationComponent,
     AboutComponent,
-    TrackingAvailabilityPipe
+    TrackingAvailabilityPipe,
+    FlightAlertsComponent
   ],
   imports: [
     BrowserModule,
