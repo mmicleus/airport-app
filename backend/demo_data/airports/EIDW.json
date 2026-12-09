@@ -1,0 +1,40 @@
+{
+ "icao": "EIDW",
+ "iata": "DUB",
+ "shortName": "Dublin",
+ "fullName": "Dublin",
+ "municipalityName": "Dublin",
+ "location": {
+  "lat": 53.4213,
+  "lon": -6.27007
+ },
+ "currentTime": {
+  "time": {
+   "utc": "2026-12-09 11:18Z",
+   "local": "2026-12-09 11:18+00:00"
+  },
+  "timeZoneId": "Europe/Dublin"
+ },
+ "elevation": {
+  "feet": 242.0,
+  "km": 0.07,
+  "meter": 73.76,
+  "mile": 0.05,
+  "nm": 0.04
+ },
+ "country": {
+  "code": "IE",
+  "name": "Ireland"
+ },
+ "continent": {
+  "code": "EU",
+  "name": "Europe"
+ },
+ "timeZone": "Europe/Dublin",
+ "urls": {
+  "webSite": "https://www.dublinairport.com/",
+  "wikipedia": "https://en.wikipedia.org/wiki/Dublin_Airport",
+  "googleMaps": "https://www.google.com/maps/@53.421298,-6.270070,14z",
+  "flightRadar": "https://www.flightradar24.com/53.42,-6.27/14"
+ }
+}

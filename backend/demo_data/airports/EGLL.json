@@ -1,0 +1,40 @@
+{
+ "icao": "EGLL",
+ "iata": "LHR",
+ "shortName": "Heathrow",
+ "fullName": "London Heathrow",
+ "municipalityName": "London",
+ "location": {
+  "lat": 51.4706,
+  "lon": -0.461941
+ },
+ "currentTime": {
+  "time": {
+   "utc": "2026-12-09 11:18Z",
+   "local": "2026-12-09 11:18+00:00"
+  },
+  "timeZoneId": "Europe/London"
+ },
+ "elevation": {
+  "feet": 83.0,
+  "km": 0.03,
+  "meter": 25.3,
+  "mile": 0.02,
+  "nm": 0.01
+ },
+ "country": {
+  "code": "GB",
+  "name": "United Kingdom"
+ },
+ "continent": {
+  "code": "EU",
+  "name": "Europe"
+ },
+ "timeZone": "Europe/London",
+ "urls": {
+  "webSite": "http://www.heathrow.com/",
+  "wikipedia": "https://en.wikipedia.org/wiki/London_Heathrow_Airport",
+  "googleMaps": "https://www.google.com/maps/@51.470600,-0.461941,14z",
+  "flightRadar": "https://www.flightradar24.com/51.47,-0.46/14"
+ }
+}

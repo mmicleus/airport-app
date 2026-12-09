@@ -1,0 +1,16 @@
+{
+ "airports": {
+  "EIDW": {
+   "recordedAt": "2026-12-09T11:18:29+00:00",
+   "recordedDate": "2026-12-09"
+  },
+  "EGLL": {
+   "recordedAt": "2026-12-09T11:18:35+00:00",
+   "recordedDate": "2026-12-09"
+  },
+  "EHAM": {
+   "recordedAt": "2026-12-09T11:18:41+00:00",
+   "recordedDate": "2026-12-09"
+  }
+ }
+}

@@ -1,0 +1,40 @@
+{
+ "icao": "EHAM",
+ "iata": "AMS",
+ "shortName": "Schiphol",
+ "fullName": "Amsterdam Schiphol",
+ "municipalityName": "Amsterdam",
+ "location": {
+  "lat": 52.3086,
+  "lon": 4.763889
+ },
+ "currentTime": {
+  "time": {
+   "utc": "2026-12-09 11:18Z",
+   "local": "2026-12-09 12:18+01:00"
+  },
+  "timeZoneId": "Europe/Amsterdam"
+ },
+ "elevation": {
+  "feet": -11.0,
+  "km": -0.0,
+  "meter": -3.35,
+  "mile": -0.0,
+  "nm": -0.0
+ },
+ "country": {
+  "code": "NL",
+  "name": "Netherlands"
+ },
+ "continent": {
+  "code": "EU",
+  "name": "Europe"
+ },
+ "timeZone": "Europe/Amsterdam",
+ "urls": {
+  "webSite": "http://www.schiphol.nl/",
+  "wikipedia": "https://en.wikipedia.org/wiki/Amsterdam_Schiphol_Airport",
+  "googleMaps": "https://www.google.com/maps/@52.308601,4.763889,14z",
+  "flightRadar": "https://www.flightradar24.com/52.31,4.76/14"
+ }
+}
