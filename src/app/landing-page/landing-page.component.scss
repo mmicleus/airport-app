@@ -189,18 +189,28 @@
         // }
       }
 
+      // outline pill in the navbar blue, filled on hover
       .track-btn{
         height:fit-content;
-        border:none;
-        color:#41454D;
+        padding:0.2rem 0.75rem;
+        border:1px solid #00b6ff;
+        border-radius:999px;
+        background:transparent;
+        color:#0090cc;
+        font-size:0.85rem;
+        font-weight:600;
+        white-space:nowrap;
+        transition:background-color 0.2s ease-out, color 0.2s ease-out;
       }
 
-      .track-btn:hover:not(:disabled){
-        color:black;
-        border:1px solid #41454D;
+      .track-btn:hover:not(:disabled),
+      .track-btn:focus-visible{
+        background:#00b6ff;
+        color:#212529;
       }
 
       .track-btn:disabled{
+        border:1px dashed #B6B9BF;
         color:#B6B9BF;
         cursor:not-allowed;
       }
@@ -335,3 +345,14 @@
 
   //end of table styling
   
+
+
+// status text as a pill; colours come from getStylesByStatus
+.flight-status,
+.card-flight-status{
+  display:inline-block;
+  padding:0.15rem 0.6rem;
+  border-radius:999px;
+  white-space:nowrap;
+  height:fit-content;
+}

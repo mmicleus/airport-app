@@ -541,7 +541,9 @@ export class MapComponent implements OnDestroy,OnInit {
 
 
       let airlineLogoHTML = flight.completeFlightData.logo ? 
-     ` <img src="${flight.completeFlightData.logo}" alt="">`
+     // inline size: the window is built outside Angular, so component styles don't reach it
+     ` <img src="${flight.completeFlightData.logo}" alt="${flight.completeFlightData.flight.airline.name} logo"
+          style="display:block; width:8rem; max-width:100%; max-height:4rem; height:auto; object-fit:contain;">`
   : `<div style="font-weight:bold;font-size:1.5rem;">${flight.completeFlightData.flight.airline.name}</div>`;
 
        elem.innerHTML = `<div class="header mb-2" style="display: flex;">

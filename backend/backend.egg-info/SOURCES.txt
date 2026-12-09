@@ -6,6 +6,8 @@ pyproject.toml
 ./__init__.py
 ./config.py
 ./main.py
+./models.py
+./utility.py
 backend.egg-info/PKG-INFO
 backend.egg-info/SOURCES.txt
 backend.egg-info/dependency_links.txt

@@ -41,6 +41,8 @@ class TimeAndLocationData(BaseModel):
     actualTime: RevisedTime | None = None      # actualTime?
     scheduledTime: ScheduledTime | None = None
     revisedTime: RevisedTime | None = None
+    # actual takeoff (departure side) or landing (arrival side) time, once known
+    runwayTime: RevisedTime | None = None
 
     terminal: str | None = None
     gate: str | None = None

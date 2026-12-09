@@ -1,71 +1,20 @@
+<nav class="paginator" *ngIf="pagesCount > 0" aria-label="Schedule pages">
 
+    <button type="button" class="page-arrow" (click)="prevPage()" [disabled]="currentPage === 1" aria-label="Previous page">
+        <i class="fa-solid fa-chevron-left" aria-hidden="true"></i>
+    </button>
 
+    <ng-container *ngFor="let slot of slots">
+        <button *ngIf="slot !== null; else gap" type="button" class="page-pill"
+                [class.current]="slot === currentPage"
+                [attr.aria-current]="slot === currentPage ? 'page' : null"
+                [attr.aria-label]="'Page ' + slot"
+                (click)="goTo(slot)">{{ slot }}</button>
+        <ng-template #gap><span class="page-gap" aria-hidden="true">…</span></ng-template>
+    </ng-container>
 
-<div class="container">
+    <button type="button" class="page-arrow" (click)="nextPage()" [disabled]="currentPage === pagesCount" aria-label="Next page">
+        <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
+    </button>
 
-    <div class="row">   
-        <div class="col-12 d-flex justify-content-center">
-            <div class="pagination d-flex">
-                <button  #prevBtn class="page-link disabled" (click)="prevPage()"
-                ><i class="fa-solid fa-chevron-left"></i></button>
-
-                <div #btnsContainer class="btns-container" >
-                    <div class="cont-1 cont" #cont1>
-
-                    </div>
-
-                    <span id="ellipse-1" #ellipse1>...</span>
-
-                    <div class="cont-2 cont" #cont2>
-                        
-                    </div>
-
-                    <span id="ellipse-2" #ellipse2>...</span>
-
-                    <div class="cont-3 cont" #cont3>
-                        
-                    </div>
-
-                    
-                </div>
-                
-                <!-- <li *ngFor="let page of pages" [ngClass]="{ 'page-item':true,active:currentPage === page }"
-                (click)="onPageClicked(page)">
-                    <span class="page-link">{{ page }}</span>
-                </li> -->
-            
-                <button #nextBtn class="page-link" (click)="nextPage()"><i class="fa-solid fa-chevron-right" ></i></button>
-            </div>
-        </div>
-    </div>
-    
-
-</div>
-
-
-
-
-
-
-
-
-<!-- <div class="container">
-
-    <div class="row">   
-        <div class="col-12 d-flex justify-content-center">
-            <ul class="pagination ">
-                <button  #prevBtn class="page-link hidden" (click)="prevPage()"
-                ><i class="fa-solid fa-chevron-left page-item"></i></button>
-                
-                <li *ngFor="let page of pages" [ngClass]="{ 'page-item':true,active:currentPage === page }"
-                (click)="onPageClicked(page)">
-                    <span class="page-link">{{ page }}</span>
-                </li>
-            
-                <button #nextBtn class="page-link" (click)="nextPage()"><i class="fa-solid fa-chevron-right page-item" ></i></button>
-            </ul>
-        </div>
-    </div>
-    
-
-</div> -->
+</nav>

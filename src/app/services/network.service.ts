@@ -51,6 +51,8 @@ interface TimeAndLocationData{
   actualTime?:RevisedTime,
   scheduledTime:ScheduledTime,
   revisedTime?:RevisedTime | null,
+  // actual takeoff (departure side) or landing (arrival side) time, once known
+  runwayTime?:RevisedTime | null,
 
   terminal:string,
   gate:string,
@@ -414,6 +416,20 @@ export class NetworkService {
         }))
       })
     );
+  }
+
+
+  // backend mode (demo = recorded sample data). Fetched once; an unreachable or older backend counts as live.
+  private status$?:Observable<{demo:boolean}>;
+
+  getStatus():Observable<{demo:boolean}>{
+    if(!this.status$){
+      this.status$ = this.http.get<{demo:boolean}>(`http://127.0.0.1:8000/status`).pipe(
+        catchError(() => of({demo:false})),
+        shareReplay(1)
+      );
+    }
+    return this.status$;
   }
 
 

@@ -8,3 +8,4 @@ Description-Content-Type: text/markdown
 Requires-Dist: fastapi[standard]>=0.162.4
 Requires-Dist: httpx>=0.28.1
 Requires-Dist: python-dotenv>=1.2.4
+Requires-Dist: tzdata>=2026.6

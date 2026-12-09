@@ -1,5 +1,12 @@
 from fastapi import FastAPI,Depends, Request,Body
-from services.network import getScheduledFlights,get_airline_logo,get_airport_suggestions,get_flight_data,get_airport_data
+from config import settings
+
+# DEMO_MODE=true serves recorded data (services/demo.py) instead of calling the flight APIs (services/network.py);
+# both modules provide the same functions
+if settings.DEMO_MODE:
+    from services.demo import getScheduledFlights,get_airline_logo,get_airport_suggestions,get_flight_data,get_airport_data
+else:
+    from services.network import getScheduledFlights,get_airline_logo,get_airport_suggestions,get_flight_data,get_airport_data
 from contextlib import asynccontextmanager
 import httpx
 from typing import Annotated
@@ -42,6 +49,12 @@ app.add_middleware(
 )
 
 # https://aerodatabox.p.rapidapi.com/flights/airports/icao/LUKK/2026-11-11T18:00/2026-11-12T05:00?withLeg=true&withCancelled=true&withCodeshared=true&withCargo=true&withPrivate=true&withLocation=true
+
+
+# tells the frontend whether it is looking at recorded demo data
+@app.get("/status")
+async def getStatus():
+    return {"demo": settings.DEMO_MODE}
 
 
 

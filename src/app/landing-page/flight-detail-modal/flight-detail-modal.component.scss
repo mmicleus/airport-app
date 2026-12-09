@@ -107,3 +107,13 @@ $modal-vertical-padding:4rem;
     }
 }
 
+
+
+// status as a pill; colours come from getStylesByStatus
+.status-pill{
+  display:inline-block;
+  margin-top:0.2rem;
+  padding:0.15rem 0.6rem;
+  border-radius:999px;
+  font-weight:bold;
+}

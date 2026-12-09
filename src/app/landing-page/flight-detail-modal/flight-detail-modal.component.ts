@@ -47,6 +47,10 @@ export class FlightDetailModalComponent {
     }
 
     // shared with the flight tables, so the modal and the tables always show the same status text
+    getStatusStyles(){
+      return this.tableUtility.getStylesByStatus(this.data);
+    }
+
     getStatusMessage(){
       return this.tableUtility.getStatusMessage(this.data);
     }

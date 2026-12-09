@@ -103,7 +103,7 @@
               [title]="!isLiveTrackingEnabled ? 'Live aircraft tracking is unavailable' : tracking.reason">
           <button (click)="goToTrackingPage(flightData)" class="track-btn"
                   [disabled]="!isLiveTrackingEnabled || !tracking.enabled"
-                  [title]="!isLiveTrackingEnabled ? 'Live aircraft tracking is unavailable' : tracking.reason">Track</button>
+                  [title]="!isLiveTrackingEnabled ? 'Live aircraft tracking is unavailable' : tracking.reason"><i class="fa-solid fa-location-crosshairs me-1" aria-hidden="true"></i>Track</button>
         </span>
       </div>
       <div class="col-4 departure-airport">
@@ -124,8 +124,8 @@
         </div>
       </div>
       <div class="col-4">
-        <div class="d-flex justify-content-between" [ngStyle]="tableUtility.getStylesByStatus(flightData)">
-          <span class="flight-status me-5">{{tableUtility.getStatusMessage(flightData)}}</span>
+        <div class="d-flex justify-content-between">
+          <span class="flight-status me-5" [ngStyle]="tableUtility.getStylesByStatus(flightData)">{{tableUtility.getStatusMessage(flightData)}}</span>
 
           <div class="logo-container">
               <img *ngIf="flightData?.logo" [src]="flightData?.logo" alt="Airline logo" class="airline-logo">
@@ -189,7 +189,7 @@
                       [title]="!isLiveTrackingEnabled ? 'Live aircraft tracking is unavailable' : tracking.reason">
                   <button (click)="goToTrackingPage(flightData)" class="track-btn"
                           [disabled]="!isLiveTrackingEnabled || !tracking.enabled"
-                          [title]="!isLiveTrackingEnabled ? 'Live aircraft tracking is unavailable' : tracking.reason">Track</button>
+                          [title]="!isLiveTrackingEnabled ? 'Live aircraft tracking is unavailable' : tracking.reason"><i class="fa-solid fa-location-crosshairs me-1" aria-hidden="true"></i>Track</button>
                 </span>
               </div>
             </div>

@@ -2,6 +2,7 @@
 <nav class="navbar navbar-expand-lg">
     <div class="container-fluid">
       <a class="navbar-brand d-flex" routerLink="/" id="logo"><i class="fa-solid fa-plane" style="color: #00b6ff;"></i><div><span class="title1">Flight</span><span class="title2">Tracker</span></div></a>
+      <span *ngIf="demo$ | async" class="badge rounded-pill demo-badge me-auto" title="Schedules and positions are recorded sample data, not live">Demo data</span>
       <button
         class="navbar-toggler"
         type="button"
@@ -42,6 +43,11 @@
             </ul>
           </li> -->
         </ul>
+        <div class="text-center mb-2 mb-lg-0">
+          <a class="btn track-btn" routerLink="/tracking" routerLinkActive="active">
+            <i class="fa-solid fa-location-crosshairs me-1"></i>Tracked Flights
+          </a>
+        </div>
       </div>
     </div>
   </nav>

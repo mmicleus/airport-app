@@ -78,8 +78,8 @@
               </div>
             </div>
             <div class="col-4">
-              <div class="d-flex justify-content-between" [ngStyle]="tableUtility.getStylesByStatus(unit.completeFlightData)">
-                <span class="flight-status me-5">{{tableUtility.getStatusMessage(unit.completeFlightData)}}</span>
+              <div class="d-flex justify-content-between">
+                <span class="flight-status me-5" [ngStyle]="tableUtility.getStylesByStatus(unit.completeFlightData)">{{tableUtility.getStatusMessage(unit.completeFlightData)}}</span>
 
                 <!-- <span class="flight-status me-5">{{tableUtility.getStatusMessage(unit.completeFlightData)}}</span> -->
                 <!-- <span class="flight-status me-5">{{unit.coords.status}}</span> -->

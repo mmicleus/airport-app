@@ -33,7 +33,7 @@
                 <div class="flightStatus">
                     <span class="details-header">FLIGHT STATUS</span>
                     <br>
-                    <span class="details-content">{{getStatusMessage()}}</span>
+                    <span class="details-content status-pill" [ngStyle]="getStatusStyles()">{{getStatusMessage()}}</span>
                 </div>
                 </div>
 

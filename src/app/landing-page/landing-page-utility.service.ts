@@ -13,6 +13,32 @@ const ARRIVAL_NO_TRACKING_STATUSES = ['Arrived', 'Canceled', 'CanceledUncertain'
 // departures: tracking is enabled only for this status
 const DEPARTURE_TRACKING_STATUS = 'Departed';
 
+// status colours grouped by meaning; every text colour is at least 4.5:1 on white and on its background
+interface StatusColors { color:string, background:string }
+const NEUTRAL_STATUS:StatusColors  = { color:'#5f6670', background:'#eef0f2' };  // scheduled
+const AT_AIRPORT:StatusColors      = { color:'#006aa3', background:'#e6f6fd' };  // action at the airport now
+const LAST_CALL:StatusColors       = { color:'#a15c00', background:'#fff4e0' };
+const AIRBORNE:StatusColors        = { color:'#5b3fc4', background:'#f0ecfd' };
+const COMPLETED:StatusColors       = { color:'#1e7e34', background:'#e7f5ea' };
+const DELAYED:StatusColors         = { color:'#ad4b00', background:'#fff0e5' };
+const PROBLEM:StatusColors         = { color:'#c62828', background:'#fdecec' };
+
+const STATUS_COLORS:Record<string, StatusColors> = {
+  Expected: NEUTRAL_STATUS,
+  Unknown: NEUTRAL_STATUS,
+  CheckIn: AT_AIRPORT,
+  Boarding: AT_AIRPORT,
+  GateClosed: LAST_CALL,
+  Departed: COMPLETED,  // departures: done from this airport's point of view, like Arrived
+  EnRoute: AIRBORNE,
+  Approaching: AIRBORNE,
+  Arrived: COMPLETED,
+  Delayed: DELAYED,
+  Canceled: PROBLEM,
+  CanceledUncertain: PROBLEM,
+  Diverted: PROBLEM,
+};
+
 @Injectable({
   providedIn: 'root'
 })
@@ -163,41 +189,15 @@ export class LandingPageUtilityService {
   // }
 
   getColorByStatus(status:string):string{
-    switch(status){
-      case "Arrived":
-      case "Expected":
-        return "#2eb51f"
-      break;
-      case "Delayed":
-      case "Canceled":
-      case "Diverted":
-        return "#EB3E32"
-      break;
-      case "EnRoute":
-      case "CheckIn":
-        return "#2eb51f"
-      case "Departed":
-        return "#2eb51f"
-      break;
-      case "Boarding":
-        return "#2eb51f"
-      break;
-      case "GateClosed":
-        return "#FFB100"
-      break;
-      case "Approaching":
-        return "#2eb51f"
-      break;
-      default:
-        return "#41454D";
-    }
+    return (STATUS_COLORS[status] ?? NEUTRAL_STATUS).color;
   }
 
 
+  // text colour plus a pale tint of it, shown as a pill behind the status text
   getStylesByStatus(arrival:CompleteFlightData){
-      let status = arrival.flight.status;
+      const colors = STATUS_COLORS[arrival.flight.status] ?? NEUTRAL_STATUS;
 
-      return {color:this.getColorByStatus(status)}
+      return {color:colors.color, backgroundColor:colors.background}
   }
 
   getSchTimeStyles(completeFlight:CompleteFlightData){
@@ -230,21 +230,47 @@ export class LandingPageUtilityService {
 
   // Live positions (AirLabs) only exist while the aircraft is airborne, so tracking is enabled only for airborne statuses.
   // Decided by the flight status alone; the tracking page still shows an error if AirLabs has no position.
-  //   Arrivals:   enabled unless Arrived, Canceled, CanceledUncertain, Unknown or missing
-  //               (an arriving flight marked Expected/Delayed is often already in the air)
+  //   Arrivals:   enabled unless Arrived, Canceled, CanceledUncertain, Unknown or missing,
+  //               and unless the flight is known not to have left its origin yet
+  //               (arrivals stay Expected/Delayed while in the air, so their status can't tell)
   //   Departures: enabled only when Departed
   getTrackingAvailability(completeFlight:CompleteFlightData):TrackingAvailability{
     const status = completeFlight.flight.status;
 
-    const isEnabled = completeFlight.type === 'Arrival'
-      ? !!status && !ARRIVAL_NO_TRACKING_STATUSES.includes(status)
-      : status === DEPARTURE_TRACKING_STATUS;
+    if (completeFlight.type === 'Arrival') {
+      if (!status || ARRIVAL_NO_TRACKING_STATUSES.includes(status)) {
+        return { enabled:false, reason:this.getNoTrackingReason(status) };
+      }
+      if (this.hasNotDepartedYet(completeFlight.flight)) {
+        return { enabled:false, reason:'Not departed yet' };
+      }
+      return { enabled:true, reason:'Track flight' };
+    }
 
-    if (isEnabled) {
+    if (status === DEPARTURE_TRACKING_STATUS) {
       return { enabled:true, reason:'Track flight' };
     }
 
     return { enabled:false, reason:this.getNoTrackingReason(status) };
+  }
+
+  // for an arrival: true only when its departure time at the origin is known and still ahead.
+  // A takeoff (runway) time means it has left; with no departure time at all we can't tell, so it stays trackable
+  private hasNotDepartedYet(flight:Flight):boolean{
+    if (flight.status === 'Approaching') return false;
+
+    const departure = flight.departure;
+    if (departure?.runwayTime?.utc) return false;
+
+    const departureTime = this.parseUtc(departure?.revisedTime?.utc ?? departure?.scheduledTime?.utc);
+    return departureTime !== null && departureTime.getTime() > Date.now();
+  }
+
+  // AeroDataBox writes "2026-12-09 03:17Z"; the space doesn't parse in every browser
+  private parseUtc(value:string | null | undefined):Date | null{
+    if (!value) return null;
+    const date = new Date(value.replace(' ', 'T'));
+    return Number.isNaN(date.getTime()) ? null : date;
   }
 
   // tooltip for a disabled Track button
