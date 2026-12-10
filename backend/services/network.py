@@ -13,12 +13,12 @@ import re
 async def getScheduledFlights(client:httpx.AsyncClient,icao:str, startingTime:str, endingTime:str):
     
     # raise exception if RAPID API KEY not found
-    if (not settings.RAPID_API_KEY2):
-      raise Exception("Configure RAPID_API_KEY2 to load airport schedules.")
+    if (not settings.RAPID_API_KEY):
+      raise Exception("Configure RAPID_API_KEY to load airport schedules.")
 
 
     headers = {
-        "X-RapidAPI-Key": settings.RAPID_API_KEY2,
+        "X-RapidAPI-Key": settings.RAPID_API_KEY,
         "X-RapidAPI-Host": "aerodatabox.p.rapidapi.com"
     }
 
@@ -50,11 +50,11 @@ async def get_airline_logo(client: httpx.AsyncClient, airline_name: str) -> str:
 
     AirlineDataResponse = TypeAdapter(list[AirlineData])
 
-    if (not settings.RAPID_API_KEY1):
-        raise Exception("Configure RAPID_API_KEY1 to load airport schedules.")
+    if (not settings.RAPID_API_KEY):
+        raise Exception("Configure RAPID_API_KEY to load airline logos.")
 
     headers = {
-            "X-RapidAPI-Key": settings.RAPID_API_KEY1,
+            "X-RapidAPI-Key": settings.RAPID_API_KEY,
             "X-RapidAPI-Host": "airlines-by-api-ninjas.p.rapidapi.com"
         }
 
@@ -87,11 +87,11 @@ async def get_airline_logo(client: httpx.AsyncClient, airline_name: str) -> str:
 async def get_airport_suggestions(client: httpx.AsyncClient, name: str) -> AirportSuggestionsResponse:
 
 
-    if (not settings.RAPID_API_KEY2):
+    if (not settings.RAPID_API_KEY):
         raise HTTPException(status_code=503,detail = "Airport suggestions are temorarily unavailable")
 
     headers = {
-            "X-RapidAPI-Key": settings.RAPID_API_KEY2,
+            "X-RapidAPI-Key": settings.RAPID_API_KEY,
             "X-RapidAPI-Host": "aerodatabox.p.rapidapi.com"
         }
 
@@ -176,7 +176,7 @@ async def get_flight_data(client: httpx.AsyncClient, iata: str) -> AirLabsFlight
 async def get_airport_data(client: httpx.AsyncClient, icao: str) -> CompleteAirportInfo:
 
     # if API KEY not found
-    if (not settings.RAPID_API_KEY2):
+    if (not settings.RAPID_API_KEY):
         raise HTTPException(status_code=503,detail = "Airport data is temorarily unavailable")
 
 
@@ -185,7 +185,7 @@ async def get_airport_data(client: httpx.AsyncClient, icao: str) -> CompleteAirp
         }
 
 
-    headerParams = {'X-RapidAPI-Key': settings.RAPID_API_KEY2,
+    headerParams = {'X-RapidAPI-Key': settings.RAPID_API_KEY,
                     'X-RapidAPI-Host': 'aerodatabox.p.rapidapi.com'
                     };
 

@@ -12,8 +12,7 @@ An Angular application for viewing airport schedules and tracking flights on a m
 
 Edit `src/environments/environment.ts` and set:
 
-- `RAPID_API_KEY1`: RapidAPI key with access to Airlines by API Ninjas
-- `RAPID_API_KEY2`: RapidAPI key with access to AeroDataBox
+- `RAPID_API_KEY`: RapidAPI key subscribed to AeroDataBox and Airlines by API Ninjas
 - `AIRLABS_API_KEY`: AirLabs API key for live aircraft tracking
 
 Flight tracking uses the AirLabs Flight Information endpoint, which looks up flights by IATA flight number and returns position data when the flight is live.

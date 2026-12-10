@@ -4,7 +4,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 LIVE_API_SETTINGS = (
     "FLIGHTS_API_URL", "AIRLINES_API_URL", "AIRPORT_SUGGESTIONS_API_URL", "AIRPORT_API_URL",
-    "AIRLABS_API_URL", "RAPID_API_KEY1", "RAPID_API_KEY2", "AIRLABS_API_KEY",
+    "AIRLABS_API_URL", "RAPID_API_KEY", "AIRLABS_API_KEY",
 )
 
 
@@ -16,8 +16,8 @@ class Settings(BaseSettings):
     AIRPORT_SUGGESTIONS_API_URL:str = ""
     AIRPORT_API_URL:str = ""
     AIRLABS_API_URL:str = ""
-    RAPID_API_KEY1:str = ""
-    RAPID_API_KEY2:str = ""
+    # one RapidAPI key covers every API the account subscribes to (AeroDataBox, Airlines by API Ninjas)
+    RAPID_API_KEY:str = ""
     AIRLABS_API_KEY:str = ""
     # ALLOWED_ORIGINS: list[str] = ["http://localhost:4200"]
 

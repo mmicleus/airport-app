@@ -12,7 +12,8 @@ npm-debug.log
 yarn-error.log
 
 
-/.env
+# secrets: matches .env in any folder (backend/.env included)
+.env
 
 # IDEs and editors
 .idea/
@@ -44,3 +45,6 @@ testem.log
 .DS_Store
 Thumbs.db
 
+# Python
+__pycache__/
+*.pyc
