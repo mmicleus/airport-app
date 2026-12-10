@@ -1,4 +1,4 @@
-from fastapi import Depends, Request,Body,APIRouter
+from fastapi import Depends, HTTPException, Path,Query, Request,Body,APIRouter
 from config import settings
 
 # DEMO_MODE=true serves recorded data (services/demo.py) instead of calling the flight APIs (services/network.py);
@@ -9,9 +9,9 @@ else:
     from services.network import getScheduledFlights,get_airline_logo,get_airport_suggestions,get_flight_data,get_airport_data
 import httpx
 from typing import Annotated
-from pydantic import TypeAdapter,AfterValidator
-from models import AirlineData,Flight,AirportData,AirportScheduleResponse,AirlineLogoResponse,AirportSuggestionsResponse,AirLabsFlightResponse,CompleteAirportInfo
-from utility import validate_datetime
+from pydantic import AfterValidator
+from models import AirportScheduleResponse,AirlineLogoResponse,AirportSuggestionsResponse,AirLabsFlightResponse,CompleteAirportInfo
+from utility import validate_datetime,isValidICAO,isBefore
 
 
 # dependency method for all requests
@@ -34,6 +34,18 @@ async def getStatus():
 
 @endpoint_router.get("/airports/{icao}/schedule",response_model=AirportScheduleResponse)
 async def getFlights(httpClient:asyncClientDep,icao:str,start:Annotated[str,AfterValidator(validate_datetime)],end:Annotated[str,AfterValidator(validate_datetime)]):
+
+    # validation
+
+     # ICAO codes are 4-letter uppercase alphanumeric strings
+    if not isValidICAO(icao.upper()):
+        raise HTTPException(status_code=422, detail="Invalid ICAO code. Must be a 4-letter uppercase alphanumeric string.")
+
+    #checking if the start time is before the end time
+    if not isBefore(start, end):
+        raise HTTPException(status_code=422, detail="Invalid time range. Start time must be before end time.")
+   
+
     result = await getScheduledFlights(httpClient,icao,start,end)
 
     return result
@@ -46,7 +58,7 @@ max_cache_size = 5000
 # fetches the airline's logo and returns it as part of an object
 # {name:path} lets an airline name contain "/" (the encoded %2F is decoded before routing)
 @endpoint_router.get("/airlines/{name:path}/logo",response_model=AirlineLogoResponse)
-async def getAirlineLogo(httpClient:asyncClientDep,name:str):
+async def getAirlineLogo(httpClient:asyncClientDep,name:Annotated[str,Path(min_length=2,max_length=100)]):
 
     if name in logos_cache:
         result = logos_cache[name]
@@ -64,7 +76,7 @@ async def getAirlineLogo(httpClient:asyncClientDep,name:str):
 
 # fetches a list of airports matching the name provided 
 @endpoint_router.get("/airports/suggestions",response_model=AirportSuggestionsResponse)
-async def getAirportSuggestions(httpClient:asyncClientDep,name:str):
+async def getAirportSuggestions(httpClient:asyncClientDep,name:Annotated[str,Query(min_length=3,max_length=60)]  ):
 
     result = await get_airport_suggestions(httpClient,name)
 
@@ -72,9 +84,13 @@ async def getAirportSuggestions(httpClient:asyncClientDep,name:str):
     return result
 
 
-# fetches a list of airports matching the name provided 
+# fetches an airport's details
 @endpoint_router.get("/airports/{icao}",response_model=CompleteAirportInfo)
 async def getAirportInfo(httpClient:asyncClientDep,icao:str):
+
+    # input validation: ICAO codes are 4-letter uppercase alphanumeric strings
+    if not isValidICAO(icao.upper()):
+            raise HTTPException(status_code=422, detail="Invalid ICAO code. Must be a 4-letter uppercase alphanumeric string.")
 
     result = await get_airport_data(httpClient,icao)
 
@@ -84,9 +100,9 @@ async def getAirportInfo(httpClient:asyncClientDep,icao:str):
 
 # fetches flight data including exact coordinates for the live flight tracking functionality
 @endpoint_router.get("/flights/{iata}",response_model=AirLabsFlightResponse)
-async def getFlightData(httpClient:asyncClientDep,iata:str):
+async def getFlightData(httpClient:asyncClientDep,iata:Annotated[str,Path(min_length=2,max_length=10)]):
 
+    
     result = await get_flight_data(httpClient,iata)
-
 
     return result

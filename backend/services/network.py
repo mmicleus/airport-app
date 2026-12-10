@@ -1,5 +1,6 @@
 import asyncio
 
+from backend.models import AirportScheduleResponse
 import httpx
 from pydantic import TypeAdapter
 from config import settings
@@ -23,12 +24,22 @@ async def getScheduledFlights(client:httpx.AsyncClient,icao:str, startingTime:st
     }
 
     # the request url
-    url = f"{settings.FLIGHTS_API_URL}{icao}/{startingTime}/{endingTime}?withLeg=true&withCancelled=true&withCodeshared=true&withCargo=true&withPrivate=true&withLocation=true"
+    url = f"{settings.FLIGHTS_API_URL}{icao}/{startingTime}/{endingTime}"
+
+    params = {
+        "withLeg": "true",
+        "withCancelled": "true",
+        "withCodeshared": "true",
+        "withCargo": "true",
+        "withPrivate": "true",
+        "withLocation": "true",
+    }
 
     try:
         result = await client.get(url,headers=headers)
         result.raise_for_status()
         data = result.json()
+        return AirportScheduleResponse.model_validate(data)
     except httpx.TimeoutException:
         raise HTTPException(status_code=504, detail="Flight data provider timed out")
     except httpx.HTTPStatusError as e:
@@ -37,8 +48,6 @@ async def getScheduledFlights(client:httpx.AsyncClient,icao:str, startingTime:st
         raise HTTPException(status_code=502, detail="Flight data provider returned an error")
     except (httpx.RequestError, ValueError):
         raise HTTPException(status_code=502, detail="Could not retrieve valid flight data")
-
-    return data
 
 
 
