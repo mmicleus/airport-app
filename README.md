@@ -26,7 +26,7 @@ npm ci
 npm start
 ```
 
-Open `http://localhost:4200/` or https://flight-tracking.fastapicloud.dev/app/. Without the two RapidAPI keys, the app shell starts but cannot load airport data. Live aircraft tracking additionally requires `AIRLABS_API_KEY`; without it, tracking controls are disabled while schedules remain available.
+Open `http://localhost:4200/` or flight-tracking.fastapicloud.dev Without the two RapidAPI keys, the app shell starts but cannot load airport data. Live aircraft tracking additionally requires `AIRLABS_API_KEY`; without it, tracking controls are disabled while schedules remain available.
 
 ## Build
 

@@ -192,9 +192,9 @@ class AirlineLogoResponse(BaseModel):
 
 
 class AirlineData(BaseModel):
-    iata: str
-    icao: str
-    fleet: dict[str, int]
+    iata: str | None = None
+    icao: str | None = None
+    fleet: dict[str, int] | None = None
     logo_url: str                   # snake_case in the API
     name: str
 
