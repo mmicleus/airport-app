@@ -35,10 +35,3 @@ if not settings.DEMO_MODE:
     if _missing:
         raise RuntimeError(f"Missing settings in backend/.env: {', '.join(_missing)} (or set DEMO_MODE=true)")
 
-
- # @field_validator("SECRET_KEY")
-    # @classmethod
-    # def require_long_secret(cls, value: str) -> str:
-    #     if len(value) < 32:
-    #         raise ValueError("SECRET_KEY must be at least 32 characters")
-    #     return value

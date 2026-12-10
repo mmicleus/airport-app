@@ -25,20 +25,19 @@ async def getScheduledFlights(client:httpx.AsyncClient,icao:str, startingTime:st
     # the request url
     url = f"{settings.FLIGHTS_API_URL}{icao}/{startingTime}/{endingTime}?withLeg=true&withCancelled=true&withCodeshared=true&withCargo=true&withPrivate=true&withLocation=true"
 
-    print(url)
-
     try:
         result = await client.get(url,headers=headers)
         result.raise_for_status()
         data = result.json()
     except httpx.TimeoutException:
         raise HTTPException(status_code=504, detail="Flight data provider timed out")
-    except httpx.HTTPStatusError:
+    except httpx.HTTPStatusError as e:
+        # path only: the AirLabs key is in the query string
+        print(f"Provider error {e.response.status_code} for {e.request.url.path}: {e.response.text[:300]}")
         raise HTTPException(status_code=502, detail="Flight data provider returned an error")
     except (httpx.RequestError, ValueError):
         raise HTTPException(status_code=502, detail="Could not retrieve valid flight data")
 
-    print(data)
     return data
 
 
@@ -64,7 +63,6 @@ async def get_airline_logo(client: httpx.AsyncClient, airline_name: str) -> str:
 
     """Equivalent of this.getAirlineLogo(). Adjust the path/params to your logo API."""
 
-    #  return this.http.get<AirlineDataResponse>(env.AIRLINES_API_URL,{headers:headerParams,params:new HttpParams().set('name',name)});
 
     url = f"{settings.AIRLINES_API_URL}"
 
@@ -118,12 +116,15 @@ async def get_airport_suggestions(client: httpx.AsyncClient, name: str) -> Airpo
     
     except httpx.TimeoutException:
         raise HTTPException(status_code=504, detail="Airport suggestions provider timed out")
-    except httpx.HTTPStatusError:
+    except httpx.HTTPStatusError as e:
+        # path only: the AirLabs key is in the query string
+        print(f"Provider error {e.response.status_code} for {e.request.url.path}: {e.response.text[:300]}")
         raise HTTPException(status_code=502, detail="Airport suggestions provider returned an error")
     except httpx.RequestError:
         raise HTTPException(status_code=502, detail="Could not contact airport suggestions provider")
     # json parsing error or Pydantic model validation error
-    except ValueError:
+    except ValueError as e:
+        print(f"Unexpected provider response: {str(e)[:500]}")
         raise HTTPException(status_code=502, detail="Could not retrieve valid airport suggestions")
     # except Exception as e:
     #         print(repr(e))
@@ -159,12 +160,15 @@ async def get_flight_data(client: httpx.AsyncClient, iata: str) -> AirLabsFlight
 
     except httpx.TimeoutException:
         raise HTTPException(status_code=504, detail="Flight data provider timed out")
-    except httpx.HTTPStatusError:
+    except httpx.HTTPStatusError as e:
+        # path only: the AirLabs key is in the query string
+        print(f"Provider error {e.response.status_code} for {e.request.url.path}: {e.response.text[:300]}")
         raise HTTPException(status_code=502, detail="Flight data provider returned an error")
     except httpx.RequestError:
         raise HTTPException(status_code=502, detail="Could not contact flight data provider")
     # json parsing error or Pydantic model validation error
-    except ValueError:
+    except ValueError as e:
+        print(f"Unexpected provider response: {str(e)[:500]}")
         raise HTTPException(status_code=502, detail="Could not retrieve valid flight data")
     # except Exception as e:
     #         print(repr(e))
@@ -211,12 +215,15 @@ async def get_airport_data(client: httpx.AsyncClient, icao: str) -> CompleteAirp
     # handled HTTPExceptions get CORS headers; an unhandled exception would reach the browser only as net::ERR_FAILED
     except httpx.TimeoutException:
         raise HTTPException(status_code=504, detail="Airport data provider timed out")
-    except httpx.HTTPStatusError:
+    except httpx.HTTPStatusError as e:
+        # path only: the AirLabs key is in the query string
+        print(f"Provider error {e.response.status_code} for {e.request.url.path}: {e.response.text[:300]}")
         raise HTTPException(status_code=502, detail="Airport data provider returned an error")
     except httpx.RequestError:
         raise HTTPException(status_code=502, detail="Could not contact airport data provider")
     # json parsing error or Pydantic model validation error
-    except ValueError:
+    except ValueError as e:
+        print(f"Unexpected provider response: {str(e)[:500]}")
         raise HTTPException(status_code=502, detail="Could not retrieve valid airport data")
     # except Exception as e:
     #         print(repr(e))
@@ -224,50 +231,3 @@ async def get_airport_data(client: httpx.AsyncClient, icao: str) -> CompleteAirp
 
 
 
-
-
-
-
-# async def get_page_data(
-#     client: httpx.AsyncClient,
-#     flights: list[Flight],
-#     type: str,
-#     airport_data: AirportData,
-# ) -> list[CompleteFlightData]:
-#     if not flights:
-#         return []
-
-#     # get a list of all unique airline names
-#     names = list({f.airline.name for f in flights})
-#     # for each airline name, get its logo by calling get_airline_logo
-#     results = await asyncio.gather(*(get_airline_logo(client, n) for n in names))
-
-#     # create a dictionary of airline_name : logo_url pairs
-#     logos = {name: (r[0].logo_url if r else None) for name, r in zip(names, results)}
-
-# # return a list of CompleteFlightData objects containing the logo of each airline
-#     return [
-#         CompleteFlightData(
-#             logo=logos[flight.airline.name],
-#             flight=flight,
-#             type=type,
-#             airport=airport_data,
-#         )
-#         for flight in flights
-#     ]
-  
-
-
-# def getScheduledFlights(airportData:AirportData, startingTime:string, endingTime:string):Observable<AirportScheduleResponse>{
-#     if (!env.RAPID_API_KEY2) {
-#       return throwError(() => new Error('Configure RAPID_API_KEY2 in src/environments/environment.ts to load airport schedules.'));
-#     }
-
-#     let url = `${env.FLIGHTS_API_URL}${airportData.icao}/${startingTime}/${endingTime}?withLeg=true&withCancelled=true&withCodeshared=true&withCargo=true&withPrivate=true&withLocation=true`;
-#     console.log("New Url:" + url);
-
-#     let headerParams = new HttpHeaders({'X-RapidAPI-Key': env.RAPID_API_KEY2,
-#     'X-RapidAPI-Host': 'aerodatabox.p.rapidapi.com'});
-    
-#     return this.http.get<AirportScheduleResponse>(url,{headers:headerParams})
-#   }
