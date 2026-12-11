@@ -226,6 +226,11 @@ async def get_airport_data(client: httpx.AsyncClient, icao: str) -> CompleteAirp
             print(f"Airport data lookup for {icao} rate limited by the provider")
             raise HTTPException(status_code=429, detail=f"Airport data lookup for {icao} rate limited by the provider")
 
+        #when no airport data is found for the given ICAO code, the provider returns a 404
+        if response.status_code == 404:
+            print(f"Airport data lookup for {icao} not found")
+            raise HTTPException(status_code=404, detail=f"Airport data lookup for {icao} not found")
+
         # raise an error if an error status code received (3xx , 4xx or 5xx)
         response.raise_for_status()
 
