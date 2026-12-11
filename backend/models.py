@@ -113,26 +113,29 @@ class CodeAndName(BaseModel):
     name: str
 
 
+# the provider leaves out links it doesn't have (e.g. no webSite for GMMX)
 class AirportUrls(BaseModel):
-    webSite: str
-    wikipedia: str
-    googleMaps: str
-    flightRadar: str
+    webSite: str | None = None
+    wikipedia: str | None = None
+    googleMaps: str | None = None
+    flightRadar: str | None = None
 
 
+# required: what the app can't work without (map position, schedule time, info window).
+# optional: fields smaller airports often lack; a missing one shouldn't reject the whole airport
 class CompleteAirportInfo(BaseModel):
     icao: str
-    iata: str
-    shortName: str
+    iata: str | None = None
+    shortName: str | None = None
     fullName: str
-    municipalityName: str
+    municipalityName: str | None = None
     location: Coordinates
     currentTime: CurrentTime
-    elevation: Elevation
+    elevation: Elevation | None = None
     country: CodeAndName
-    continent: CodeAndName
+    continent: CodeAndName | None = None
     timeZone: str
-    urls: AirportUrls
+    urls: AirportUrls | None = None
 
 
 # ---------- Flight tracking ----------
