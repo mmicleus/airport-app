@@ -1,4 +1,4 @@
-from fastapi import Depends, HTTPException, Path,Query, Request,Body,APIRouter
+from fastapi import Depends, HTTPException, Path,Query, Request,APIRouter
 from config import settings
 
 # DEMO_MODE=true serves recorded data (services/demo.py) instead of calling the flight APIs (services/network.py);
@@ -65,11 +65,11 @@ async def getAirlineLogo(httpClient:asyncClientDep,name:Annotated[str,Path(min_l
     else:
     # will return the airline logo url or an empty string if not available
         result = await get_airline_logo(httpClient,name)
-        if result and len(logos_cache) < max_cache_size:
+        if result is not None and len(logos_cache) < max_cache_size:
             logos_cache[name] = result
             print(f"Caching logo for {name}")
 
-    return AirlineLogoResponse(logo_url=result)
+    return AirlineLogoResponse(logo_url=result or "")
 
 
 

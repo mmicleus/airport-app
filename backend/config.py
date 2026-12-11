@@ -1,4 +1,3 @@
-from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -21,7 +20,7 @@ class Settings(BaseSettings):
     AIRLABS_API_KEY:str = ""
     # ALLOWED_ORIGINS: list[str] = ["http://localhost:4200"]
 
-    # serve recorded data from backend/demo_data instead of calling the flight APIs (see services/demo.py)
+    # serve recorded data from backend/demo_data instead of calling the flight APIs
     DEMO_MODE:bool = False
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
@@ -29,9 +28,9 @@ class Settings(BaseSettings):
 
 settings = Settings()
 
-# checked here rather than in a pydantic validator: a validation error would print the settings' values, API keys included
+# if DEMO_MODE is off, check that all required settings are present
 if not settings.DEMO_MODE:
     _missing = [name for name in LIVE_API_SETTINGS if not getattr(settings, name)]
     if _missing:
-        raise RuntimeError(f"Missing settings in backend/.env: {', '.join(_missing)} (or set DEMO_MODE=true)")
+        raise RuntimeError(f"Missing settings in backend/.env : {', '.join(_missing)} (or set DEMO_MODE=true)")
 

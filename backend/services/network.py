@@ -1,7 +1,7 @@
 import httpx
 from pydantic import TypeAdapter
 from config import settings
-from models import AirportScheduleResponse, AirlineData, AirportData, CompleteFlightData, Flight,AirportSuggestionsResponse,AirLabsFlightResponse,CompleteAirportInfo
+from models import AirportScheduleResponse, AirlineData,AirportSuggestionsResponse,AirLabsFlightResponse,CompleteAirportInfo
 from fastapi import HTTPException
 import re
 
@@ -42,6 +42,10 @@ async def getScheduledFlights(client:httpx.AsyncClient,icao:str, startingTime:st
             print(f"Airport schedule provider request rate limit reached, try again shortly")
             raise HTTPException(status_code=429, detail="Airport schedule provider request rate limit reached, try again shortly")
 
+        if result.status_code == 404:
+            print(f"No schedule found for airport {icao}")
+            raise HTTPException(status_code=404, detail=f"No schedule found for airport {icao}")
+
         result.raise_for_status()
         data = result.json()
         return AirportScheduleResponse.model_validate(data)
@@ -52,16 +56,20 @@ async def getScheduledFlights(client:httpx.AsyncClient,icao:str, startingTime:st
         # path only: the AirLabs key is in the query string
         print(f"Provider error {e.response.status_code} for {e.request.url.path}: {e.response.text[:300]}")
         raise HTTPException(status_code=502, detail="Flight data provider returned an error")
-    except (httpx.RequestError, ValueError):
-        raise HTTPException(status_code=502, detail="Could not retrieve valid flight data")
+    except httpx.RequestError as e:
+        print(f"Could not contact the schedule provider: {e!r}")
+        raise HTTPException(status_code=502, detail="Could not contact flight data provider")
+    except ValueError as e:
+        print(f"Unexpected provider response format: {str(e)[:500]}")
+        raise HTTPException(status_code=502, detail="Unexpected provider response format, could not retrieve valid flight data")
 
 
 
 
 
 
-# will return the airline logo url or an empty string if not available
-async def get_airline_logo(client: httpx.AsyncClient, airline_name: str) -> str:
+# returns the logo url, "" if the airline has no logo, or None if the lookup failed (not cached, so it's retried)
+async def get_airline_logo(client: httpx.AsyncClient, airline_name: str) -> str | None:
 
     if (not settings.RAPID_API_KEY):
         raise Exception("Configure RAPID_API_KEY to load airline logos.")
@@ -83,13 +91,13 @@ async def get_airline_logo(client: httpx.AsyncClient, airline_name: str) -> str:
         # pass the rate limit on as a 429, so the frontend can retry
         if response.status_code == 429:
             print(f"Airline logo request rate limited by the provider")
-            return ""   # a failed lookup just means "no logo"
+            return None   # a failed lookup just means "no logo"
         # raise an error if an error status code received (3xx , 4xx or 5xx)
         response.raise_for_status()
         # converting the raw json response to list[AirlineData]
         result = AirlineDataResponse.validate_python(response.json())
     except (httpx.HTTPError, ValueError):
-        return ""   # a failed lookup just means "no logo"
+        return None   # a failed lookup just means "no logo"
 
 
     return result[0].logo_url if result else ""
@@ -228,8 +236,8 @@ async def get_airport_data(client: httpx.AsyncClient, icao: str) -> CompleteAirp
 
         #when no airport data is found for the given ICAO code, the provider returns a 404
         if response.status_code == 404:
-            print(f"Airport data lookup for {icao} not found")
-            raise HTTPException(status_code=404, detail=f"Airport data lookup for {icao} not found")
+            print(f"Airport {icao} not found")
+            raise HTTPException(status_code=404, detail=f"Airport {icao} not found")
 
         # raise an error if an error status code received (3xx , 4xx or 5xx)
         response.raise_for_status()
