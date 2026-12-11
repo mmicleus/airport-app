@@ -1,0 +1,40 @@
+{
+ "icao": "KJFK",
+ "iata": "JFK",
+ "shortName": "John F Kennedy",
+ "fullName": "New York John F Kennedy",
+ "municipalityName": "New York",
+ "location": {
+  "lat": 40.6398,
+  "lon": -73.7789
+ },
+ "currentTime": {
+  "time": {
+   "utc": "2026-12-11 20:47Z",
+   "local": "2026-12-11 15:47-05:00"
+  },
+  "timeZoneId": "America/New_York"
+ },
+ "elevation": {
+  "feet": 13.0,
+  "km": 0.0,
+  "meter": 3.96,
+  "mile": 0.0,
+  "nm": 0.0
+ },
+ "country": {
+  "code": "US",
+  "name": "United States"
+ },
+ "continent": {
+  "code": "NA",
+  "name": "North America"
+ },
+ "timeZone": "America/New_York",
+ "urls": {
+  "webSite": "http://www.panynj.gov/airports/jfk.html",
+  "wikipedia": "https://en.wikipedia.org/wiki/John_F._Kennedy_International_Airport",
+  "googleMaps": "https://www.google.com/maps/@40.639801,-73.778900,14z",
+  "flightRadar": "https://www.flightradar24.com/40.64,-73.78/14"
+ }
+}

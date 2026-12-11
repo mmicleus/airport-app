@@ -8,9 +8,13 @@
    "recordedAt": "2026-12-09T11:18:35+00:00",
    "recordedDate": "2026-12-09"
   },
-  "EHAM": {
-   "recordedAt": "2026-12-09T11:18:41+00:00",
-   "recordedDate": "2026-12-09"
+  "OMDB": {
+   "recordedAt": "2026-12-11T20:47:01+00:00",
+   "recordedDate": "2026-12-12"
+  },
+  "KJFK": {
+   "recordedAt": "2026-12-11T20:47:07+00:00",
+   "recordedDate": "2026-12-11"
   }
  }
 }

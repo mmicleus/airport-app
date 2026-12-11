@@ -1,0 +1,40 @@
+{
+ "icao": "OMDB",
+ "iata": "DXB",
+ "shortName": "Dubai",
+ "fullName": "Dubai",
+ "municipalityName": "Dubai",
+ "location": {
+  "lat": 25.252798,
+  "lon": 55.3644
+ },
+ "currentTime": {
+  "time": {
+   "utc": "2026-12-11 20:46Z",
+   "local": "2026-12-12 00:46+04:00"
+  },
+  "timeZoneId": "Asia/Dubai"
+ },
+ "elevation": {
+  "feet": 62.0,
+  "km": 0.02,
+  "meter": 18.9,
+  "mile": 0.01,
+  "nm": 0.01
+ },
+ "country": {
+  "code": "AE",
+  "name": "United Arab Emirates"
+ },
+ "continent": {
+  "code": "AS",
+  "name": "Asia"
+ },
+ "timeZone": "Asia/Dubai",
+ "urls": {
+  "webSite": "http://www.dubaiairports.ae/",
+  "wikipedia": "https://en.wikipedia.org/wiki/Dubai_International_Airport",
+  "googleMaps": "https://www.google.com/maps/@25.252799,55.364398,14z",
+  "flightRadar": "https://www.flightradar24.com/25.25,55.36/14"
+ }
+}

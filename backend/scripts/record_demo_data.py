@@ -2,7 +2,7 @@
 
 Run from the backend folder (it reads the API keys from backend/.env):
 
-    .venv/Scripts/python.exe scripts/record_demo_data.py --airports EIDW,EGLL,EHAM
+    .venv/Scripts/python.exe scripts/record_demo_data.py --airports EIDW,EGLL,OMDB,KJFK
 
 For each airport this makes 3 AeroDataBox calls (airport details, then the schedule in two 12-hour halves,
 the longest window AeroDataBox allows). Airline logos are then looked up once per airline name not already
@@ -11,8 +11,6 @@ recorded. Everything is written to backend/demo_data/. Re-running replaces the a
 
 import argparse
 import asyncio
-import contextlib
-import io
 import json
 import sys
 from datetime import datetime, timezone
@@ -24,7 +22,8 @@ from fastapi import HTTPException
 BACKEND_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(BACKEND_DIR))
 
-from services.network import get_airline_logo, get_airport_data, getScheduledFlights  # noqa: E402
+from config import settings  # noqa: E402
+from services.network import get_airline_logo, get_airport_data  # noqa: E402
 
 DEMO_DATA_DIR = BACKEND_DIR / "demo_data"
 
@@ -48,10 +47,28 @@ async def with_retries(description: str, call):
             raise
 
 
+# same request as services/network.py getScheduledFlights, but the raw JSON is kept: that function returns
+# AirportScheduleResponse, which drops fields demo mode needs (the other airport's location, country and time zone,
+# the aircraft's position)
+SCHEDULE_PARAMS = {
+    "withLeg": "true",
+    "withCancelled": "true",
+    "withCodeshared": "true",
+    "withCargo": "true",
+    "withPrivate": "true",
+    "withLocation": "true",
+}
+
+
 async def fetch_schedule_half(client: httpx.AsyncClient, icao: str, start: str, end: str) -> dict:
-    # getScheduledFlights prints the whole response; keep the output readable
-    with contextlib.redirect_stdout(io.StringIO()):
-        return await getScheduledFlights(client, icao, start, end)
+    headers = {"X-RapidAPI-Key": settings.RAPID_API_KEY, "X-RapidAPI-Host": "aerodatabox.p.rapidapi.com"}
+    response = await client.get(f"{settings.FLIGHTS_API_URL}{icao}/{start}/{end}", headers=headers, params=SCHEDULE_PARAMS)
+    # raised as HTTPException so with_retries can retry rate limits and provider errors
+    if response.status_code == 429:
+        raise HTTPException(status_code=429, detail="rate limited")
+    if response.status_code >= 400:
+        raise HTTPException(status_code=502, detail=f"provider returned HTTP {response.status_code}")
+    return response.json()
 
 
 def movement_key(flight: dict, own_side: str) -> tuple:
@@ -136,7 +153,7 @@ async def main(airports: list[str]) -> None:
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--airports", required=True, help="comma-separated ICAO codes, e.g. EIDW,EGLL,EHAM")
+    parser.add_argument("--airports", required=True, help="comma-separated ICAO codes, e.g. EIDW,EGLL,OMDB,KJFK")
     args = parser.parse_args()
     codes = [code.strip().upper() for code in args.airports.split(",") if code.strip()]
     asyncio.run(main(codes))

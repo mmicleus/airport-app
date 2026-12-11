@@ -4,7 +4,7 @@ A FastAPI app that sits between the Angular frontend and the flight data provide
 
 - **Live:** https://flight-tracking.fastapicloud.dev
 - **Providers:** AeroDataBox and Airlines by API Ninjas through RapidAPI, and [AirLabs](https://airlabs.co) for live positions
-- **Demo mode:** serves recorded data instead, with no keys and no quota
+- **Demo mode:** serves recorded data instead, with no keys and no quota. Visitors switch between LIVE (the default) and DEMO with the toggle on the main page
 
 ## Folder layout
 
@@ -23,7 +23,7 @@ backend/
 └── dist/                # the built Angular app (generated, see below)
 ```
 
-`network.py` and `demo.py` provide the same functions; `routers/routes.py` imports one or the other depending on `DEMO_MODE`.
+`network.py` and `demo.py` provide the same functions. `routers/routes.py` loads both and picks one for each request from the `X-Data-Mode` header (`live` or `demo`), which the frontend sends from the visitor's LIVE/DEMO toggle (saved in their browser). Without the header, requests are live.
 
 ## Requirements
 
@@ -41,7 +41,7 @@ Copy `.env.example` to `.env` and fill it in. `.env` is git-ignored and is never
 | `AIRLABS_API_URL` | AirLabs flight endpoint (live positions) |
 | `RAPID_API_KEY` | One RapidAPI key, subscribed to AeroDataBox and Airlines by API Ninjas |
 | `AIRLABS_API_KEY` | AirLabs key |
-| `DEMO_MODE` | `true` serves the recorded data in `demo_data/`; `false` calls the real APIs |
+| `DEMO_MODE` | `false` (default): live by default, and visitors can switch to demo on the main page. `true`: demo only, with no API keys needed |
 
 In live mode the app refuses to start if any API setting is missing, and lists the missing names. In demo mode only `DEMO_MODE=true` is needed.
 
@@ -107,7 +107,7 @@ After changing a setting, deploy again so the app restarts with it. Logs: `uv ru
 
 ## Demo data
 
-`demo_data/` holds one recorded day for Dublin (EIDW), London Heathrow (EGLL) and Amsterdam (EHAM). In demo mode:
+`demo_data/` holds one recorded day for Dublin (EIDW), London Heathrow (EGLL), Dubai (OMDB) and New York JFK (KJFK). In demo mode:
 - the recorded day is shifted to the requested dates,
 - statuses are worked out from the current time,
 - live positions are simulated along each flight's route.
@@ -115,7 +115,7 @@ After changing a setting, deploy again so the app restarts with it. Logs: `uv ru
 To record new data (uses real API quota: 3 AeroDataBox calls per airport, plus one logo lookup per new airline):
 
 ```
-uv run python scripts/record_demo_data.py --airports EIDW,EGLL,EHAM
+uv run python scripts/record_demo_data.py --airports EIDW,EGLL,OMDB,KJFK
 ```
 
 Re-running replaces the airports named and keeps the others.
