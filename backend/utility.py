@@ -27,3 +27,13 @@ def isBefore(start: str, end: str) -> bool:
     start_dt = datetime.strptime(start, "%Y-%m-%dT%H:%M")
     end_dt = datetime.strptime(end, "%Y-%m-%dT%H:%M")
     return start_dt < end_dt
+
+def getTimeRangeInHours(start: str, end: str) -> float:
+    """
+    Returns the time range in hours between the start and end times.
+    Both start and end should be in the format "%Y-%m-%dT%H:%M".
+    """
+    start_dt = datetime.strptime(start, "%Y-%m-%dT%H:%M")
+    end_dt = datetime.strptime(end, "%Y-%m-%dT%H:%M")
+    delta = end_dt - start_dt
+    return delta.total_seconds() / 3600

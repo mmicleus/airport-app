@@ -63,8 +63,6 @@ async def getScheduledFlights(client:httpx.AsyncClient,icao:str, startingTime:st
 # will return the airline logo url or an empty string if not available
 async def get_airline_logo(client: httpx.AsyncClient, airline_name: str) -> str:
 
-  
-
     if (not settings.RAPID_API_KEY):
         raise Exception("Configure RAPID_API_KEY to load airline logos.")
 
@@ -77,12 +75,8 @@ async def get_airline_logo(client: httpx.AsyncClient, airline_name: str) -> str:
         "name":airline_name
     }
 
-
-
-
     url = f"{settings.AIRLINES_API_URL}"
 
-       
     try:
         response = await client.get(url, params=queryParams,headers=headers)
 
@@ -119,10 +113,7 @@ async def get_airport_suggestions(client: httpx.AsyncClient, name: str) -> Airpo
         "limit":8
     }
 
-
-
     url = f"{settings.AIRPORT_SUGGESTIONS_API_URL}"
-
        
     try:
         response = await client.get(url, params=queryParams,headers=headers)
@@ -130,11 +121,10 @@ async def get_airport_suggestions(client: httpx.AsyncClient, name: str) -> Airpo
         # pass the rate limit on as a 429, so the frontend can retry
         if response.status_code == 429:
             print(f"Airport suggestions request rate limited by the provider")
-            raise HTTPException(status_code=429, detail="Airport suggestions request rate limit reached, try again shortly")
-        
+            raise HTTPException(status_code=429, detail="Airport suggestions request rate limit reached, try again shortly"
+                                )    
         # raise an error if an error status code received (3xx , 4xx or 5xx)
         response.raise_for_status()
-
         payload = response.json()
 
         # converting the json object into a AirportSuggestionsResponse(BaseModel) object
