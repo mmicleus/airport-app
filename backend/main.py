@@ -22,13 +22,15 @@ app = FastAPI(lifespan=lifespan)
 # this middleware will prevent the browser from caching the HTML page, so that the frontend always gets the latest version of the Angular app
 @app.middleware("http")
 async def no_cache_html(request: Request, call_next):
+    # pass the request to the app and get the response
     response = await call_next(request)
     if response.headers.get("content-type", "").startswith("text/html"):
         response.headers["Cache-Control"] = "no-cache"
     return response
 
-# this will allow request from a different origin
+
 app.add_middleware(
+    # adds the CORS headers to every response, so that the frontend can make requests to the backend from a different origin (localhost:4200)
     CORSMiddleware,
     allow_origins=["http://localhost:4200"],
     # allow_origins=settings.ALLOWED_ORIGINS,
