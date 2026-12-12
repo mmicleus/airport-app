@@ -235,6 +235,11 @@ export class LandingPageUtilityService {
   //               (arrivals stay Expected/Delayed while in the air, so their status can't tell)
   //   Departures: enabled only when Departed
   getTrackingAvailability(completeFlight:CompleteFlightData):TrackingAvailability{
+    // a codeshare is a number sold on another airline's flight; live tracking only knows the operating flight's number
+    if (completeFlight.flight.codeshareStatus === 'IsCodeshared') {
+      return { enabled:false, reason:'Tracking not available for this flight' };
+    }
+
     const status = completeFlight.flight.status;
 
     if (completeFlight.type === 'Arrival') {

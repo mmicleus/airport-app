@@ -1,0 +1,16 @@
+<ng-container *ngIf="status$ | async as status">
+  <div class="mode-toggle" role="group" aria-label="Data mode">
+    <button type="button" class="mode-btn"
+            [class.active]="!status.demo"
+            [attr.aria-pressed]="!status.demo"
+            [disabled]="status.liveAvailable === false"
+            [title]="status.liveAvailable === false ? 'Live data is not available on this server' : 'Live flight data'"
+            (click)="select('live', status.demo)">LIVE</button>
+    <button type="button" class="mode-btn"
+            [class.active]="status.demo"
+            [attr.aria-pressed]="status.demo"
+            [disabled]="status.demoAvailable === false"
+            [title]="status.demoAvailable === false ? 'Demo data is not available on this server' : 'Recorded sample data (no live API calls)'"
+            (click)="select('demo', status.demo)">DEMO</button>
+  </div>
+</ng-container>

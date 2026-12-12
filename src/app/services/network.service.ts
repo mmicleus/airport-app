@@ -122,10 +122,10 @@ export interface AirportData{
 
 export interface CompleteAirportInfo{
   icao:string,
-  iata:string,
-  shortName:string,
+  iata:string | null,
+  shortName:string | null,
   fullName:string,
-  municipalityName:string,
+  municipalityName:string | null,
   location:Coordinates,
   currentTime:{
     time:{
@@ -140,7 +140,7 @@ export interface CompleteAirportInfo{
     meter:number,
     mile:number,
     nm:number
-  }
+  } | null,
   country:{
     code:string,
     name:string
@@ -148,15 +148,15 @@ export interface CompleteAirportInfo{
   continent:{
     code:string,
     name:string
-  },
+  } | null,
   timeZone:string,
   urls:{
-    webSite:string,
-    wikipedia:string
+    webSite:string | null,
+    wikipedia:string | null
     // twitter:"http://twitter.com/AirportDme"
-    googleMaps:string,
-    flightRadar:string
-  }
+    googleMaps:string | null,
+    flightRadar:string | null
+  } | null
 }
 
 export interface Coordinates{
@@ -205,6 +205,12 @@ interface AirLabsFlightData {
   dep_icao?: string;
   arr_icao?: string;
   status?: string;
+}
+
+export interface BackendStatus {
+  demo:boolean;
+  liveAvailable?:boolean;
+  demoAvailable?:boolean;
 }
 
 interface AirLabsFlightResponse {
@@ -425,12 +431,13 @@ export class NetworkService {
   }
 
 
-  // backend mode (demo = recorded sample data). Fetched once; an unreachable or older backend counts as live.
-  private status$?:Observable<{demo:boolean}>;
+  // the mode this visitor is served in (demo = recorded sample data) and the modes the server offers.
+  // Fetched once per app start (switching modes reloads the app); an unreachable or older backend counts as live.
+  private status$?:Observable<BackendStatus>;
 
-  getStatus():Observable<{demo:boolean}>{
+  getStatus():Observable<BackendStatus>{
     if(!this.status$){
-      this.status$ = this.http.get<{demo:boolean}>(`${env.apiUrl}/status`).pipe(
+      this.status$ = this.http.get<BackendStatus>(`${env.apiUrl}/status`).pipe(
         catchError(() => of({demo:false})),
         shareReplay(1)
       );

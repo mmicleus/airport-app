@@ -1,5 +1,0 @@
-fastapi-cloud-cli>=0.29.1
-fastapi[standard]>=0.162.4
-httpx>=0.28.1
-python-dotenv>=1.2.4
-tzdata>=2026.6

@@ -6,7 +6,9 @@ import { AppComponent } from './app.component';
 import { NavbarComponent } from './navbar/navbar.component';
 import { RouteReuseStrategy, RouterModule } from '@angular/router';
 import { LandingPageComponent } from './landing-page/landing-page.component';
-import {HttpClientModule} from '@angular/common/http';
+import {HTTP_INTERCEPTORS, HttpClientModule} from '@angular/common/http';
+import { DataModeInterceptor } from './services/data-mode.interceptor';
+import { ModeToggleComponent } from './landing-page/mode-toggle/mode-toggle.component';
 import { FiltersComponent } from './landing-page/filters/filters.component'
 import {ReactiveFormsModule} from '@angular/forms';
 import { SpinnerComponent } from './shared/spinner/spinner.component';
@@ -39,7 +41,8 @@ import { TrackingAvailabilityPipe } from './landing-page/tracking-availability.p
     PaginationComponent,
     AboutComponent,
     TrackingAvailabilityPipe,
-    FlightAlertsComponent
+    FlightAlertsComponent,
+    ModeToggleComponent
   ],
   imports: [
     BrowserModule,
@@ -52,7 +55,11 @@ import { TrackingAvailabilityPipe } from './landing-page/tracking-availability.p
     MatPaginatorModule,
     
   ],
-  providers: [ { provide: RouteReuseStrategy, useClass: CustomRouteReuseStrategy  }],
+  providers: [
+    { provide: RouteReuseStrategy, useClass: CustomRouteReuseStrategy  },
+    // adds the visitor's LIVE/DEMO choice to every API request
+    { provide: HTTP_INTERCEPTORS, useClass: DataModeInterceptor, multi: true }
+  ],
   bootstrap: [AppComponent]
 })
 export class AppModule { }

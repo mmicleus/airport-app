@@ -53,8 +53,33 @@ export class TrackingService {
       if(!trackedFlight) return;
 
       this.deleteTrackedFlight(this.trackedFlights.indexOf(trackedFlight));
+      // a flight tracked again later gets its alerts again
+      this.clearShownAlerts(flightNr);
 
       // this.trackedFlights.splice(this.trackedFlights.indexOf(trackedFlight),1)
+  }
+
+
+  // tracking alerts already shown, per flight number. Kept here rather than in the map component,
+  // which is recreated on every visit, so an alert appears once and doesn't return after it's dismissed.
+  private shownAlerts = new Map<string, Set<string>>();
+
+  wasAlertShown(flightNr:string, message:string):boolean{
+    return this.shownAlerts.get(flightNr)?.has(message) ?? false;
+  }
+
+  markAlertShown(flightNr:string, message:string){
+    let messages = this.shownAlerts.get(flightNr);
+    if(!messages){
+      messages = new Set<string>();
+      this.shownAlerts.set(flightNr, messages);
+    }
+    messages.add(message);
+  }
+
+  // once live data arrives (or the flight is removed), its earlier alerts may be shown again if the problem returns
+  clearShownAlerts(flightNr:string){
+    this.shownAlerts.delete(flightNr);
   }
 
 

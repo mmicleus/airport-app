@@ -65,7 +65,7 @@
 
 <div class="modal-footer d-flex justify-content-center align-items-center">
     <div class="logo-container">
-        <img *ngIf="data.logo" [src]="data?.logo" alt="Airline logo" class="airline-logo">
+        <img *ngIf="data.logo" [src]="data.logo" alt="Airline logo" class="airline-logo">
         <span *ngIf="!data.logo" class="airline-name">{{data.flight.airline.name}}</span>
     </div>
 </div>

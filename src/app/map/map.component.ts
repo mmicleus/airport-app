@@ -148,6 +148,8 @@ export class MapComponent implements OnDestroy,OnInit {
 
      this.sub2 =  forkJoin( flights.map( (flight:CompleteFlightData) => { return this.networkService.getFlightData(flight.flight.number).pipe(
         map((response) => {
+          // live data: if it's lost again later, that gets a new alert
+          this.clearTrackingErrors(flight.flight.number);
           return {
           coords:response,
           completeFlightData:flight,
@@ -231,6 +233,8 @@ export class MapComponent implements OnDestroy,OnInit {
 
       if(!srcIcao || !destIcao){
         this.showTrackingError(flight.flight.number);
+        // tracking failed: stop tracking the flight, so later visits and refreshes don't retry it and repeat the alert
+        this.trackingService.removeTrackedFlight(flight.flight.number);
         return of(null);
       }
 
@@ -272,6 +276,8 @@ export class MapComponent implements OnDestroy,OnInit {
         catchError((err) => {
           console.error(`Could not place an estimated position for ${flight.flight.number}.`, err);
           this.showTrackingError(flight.flight.number);
+          // tracking failed: stop tracking the flight, so later visits and refreshes don't retry it and repeat the alert
+          this.trackingService.removeTrackedFlight(flight.flight.number);
           return of(null);
         })
       );
@@ -314,6 +320,11 @@ export class MapComponent implements OnDestroy,OnInit {
           : `Could not track flight ${flightNumber}. No live data available.`;
       // refreshes run every interval, so don't stack the same message
       if(this.trackingErrors.includes(message)) return;
+      // show each flight's alert once: not again on later visits to the map, or after it's dismissed
+      if(flightNumber){
+        if(this.trackingService.wasAlertShown(flightNumber, message)) return;
+        this.trackingService.markAlertShown(flightNumber, message);
+      }
       this.trackingErrors = [
         ...this.trackingErrors,
         message
@@ -323,6 +334,7 @@ export class MapComponent implements OnDestroy,OnInit {
     // once live data arrives for a flight, its earlier "no live data" messages no longer apply
     private clearTrackingErrors(flightNumber:string){
       this.trackingErrors = this.trackingErrors.filter(message => !message.includes(`flight ${flightNumber}.`));
+      this.trackingService.clearShownAlerts(flightNumber);
     }
 
     dismissTrackingError(index:number){
@@ -491,7 +503,7 @@ export class MapComponent implements OnDestroy,OnInit {
               <div class="col-6">
                   <div class="Iata-container">
                     <div  style="font-weight:bold; font-size:1.2rem;">IATA</div>
-                    <div style="font-weight:bold; font-size:0.9rem;">${airport.iata}</div>
+                    <div style="font-weight:bold; font-size:0.9rem;">${airport.iata ?? 'N/A'}</div>
                   </div>
               </div>
           </div>
@@ -510,7 +522,7 @@ export class MapComponent implements OnDestroy,OnInit {
               <div class="col-6">
                 <div class="elevation-container">
                   <div  style="font-weight:bold; font-size:1.2rem;">Elevation(ft)</div>
-                  <div style="font-weight:bold; font-size:0.9rem;">${airport.elevation.feet}</div>
+                  <div style="font-weight:bold; font-size:0.9rem;">${airport.elevation?.feet ?? 'N/A'}</div>
                 </div>
               </div>
           </div>
@@ -554,18 +566,18 @@ export class MapComponent implements OnDestroy,OnInit {
    ${flight.estimated ? `<div class="mb-2" style="font-weight:bold; font-size:0.9rem;">Estimated position (no live data)</div>` : ''}
    <div class="info-flight-details mb-2" style="display: flex;">
        <div class="source-airport">
-           <span class="iata-code" style="font-weight:bold; font-size:1.2rem;">${flight.coords.srcAirport.completeData.iata}</span>
+           <span class="iata-code" style="font-weight:bold; font-size:1.2rem;">${flight.coords.srcAirport.completeData.iata ?? flight.coords.srcAirport.completeData.icao}</span>
            <br>
-           <span class="airport-subname" style="font-weight:bold; font-size:0.9rem;">${flight.coords.srcAirport.completeData.shortName}</span>
+           <span class="airport-subname" style="font-weight:bold; font-size:0.9rem;">${flight.coords.srcAirport.completeData.shortName ?? ''}</span>
        </div>
        
 
        <div class="d-flex align-items-center plane-logo ms-3 me-3" ><i class="fa-solid fa-plane"></i></div>
        
        <div class="destination-airport">
-           <span class="iata-code" style="font-weight:bold; font-size:1.2rem;">${flight.coords.destAirport.completeData.iata}</span>
+           <span class="iata-code" style="font-weight:bold; font-size:1.2rem;">${flight.coords.destAirport.completeData.iata ?? flight.coords.destAirport.completeData.icao}</span>
            <br>
-           <span class="airport-subname" style="font-weight:bold; font-size:0.9rem;">${flight.coords.destAirport.completeData.shortName}</span>
+           <span class="airport-subname" style="font-weight:bold; font-size:0.9rem;">${flight.coords.destAirport.completeData.shortName ?? ''}</span>
        </div>
    </div>
 
