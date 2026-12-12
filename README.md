@@ -1,6 +1,7 @@
 # Flight Tracker
 
-A web app for looking up any airport's arrivals and departures and following flights on a live map. It has an Angular frontend and a FastAPI backend. The backend calls the flight data providers and also serves the frontend, so the whole app runs from one address.
+A full-stack web app for looking up any airport's flight schedule (arrivals and departures) and tracking flights on a live map. It has an Angular frontend and a FastAPI backend. The backend fetches flight and airport data from third-party APIs, validates it, transforms it and passes it to the frontend. The backend also serves the built Angular app, so the whole app runs from one address. There's also a demo mode that serves recorded data, so the app can run without API keys or calls to third-party APIs. 
+
 
 **Live:** https://flight-tracking.fastapicloud.dev
 
@@ -8,14 +9,14 @@ A web app for looking up any airport's arrivals and departures and following fli
 
 - **Airport search:** find an airport by name or city. Recently viewed airports are remembered in the browser.
 - **Arrivals and departures board** for the selected airport:
-  - times, status, gate, terminal and check-in area;
+  - flight no , time, status;
   - airline logos;
   - pages of results;
-  - a refresh every 3 minutes.
+  - automatic refresh every 3 minutes.
 - **Flight details:** click a flight to open a panel with its full information.
-- **Flight alerts:** watch a flight with the bell button to be told when it is delayed, cancelled, diverted, departs, is approaching or lands.
+- **Flight alerts:**  click a flight's bell button to receive on-screen alerts when a flight's status changes (e.g. delayed, cancelled, diverted, departs, is approaching or lands)
 - **Live map tracking:** add flights to the map (Google Maps) and follow their positions, which refresh every minute. If there is no live position, the app shows an estimated one along the route.
-- **LIVE / DEMO toggle:** LIVE (the default) uses real flight data. DEMO uses recorded data for Dublin, London Heathrow, Dubai and New York JFK, so it needs no API keys and uses no quota. Each visitor's choice is saved in their browser.
+- **LIVE / DEMO mode toggle:** LIVE mode (the default) uses real flight and airport data, fetched from third-party data providers. DEMO mode uses recorded data for Dublin, London Heathrow, Dubai and New York JFK airports, so it needs no API keys and calls to third-party APIs. Each visitor's choice is saved in their browser.
 
 ## How it works
 
@@ -27,10 +28,13 @@ Browser (Angular)  ──/api──▶  FastAPI backend  ──▶  AeroDataBox 
 ```
 
 - **Frontend** (`src/`): Angular 16 and Angular Material. It talks only to the backend, at `/api`, and never directly to the flight data providers. The map uses the Google Maps JavaScript API.
-- **Backend** (`backend/`): FastAPI with httpx. It:
-  - keeps the provider API keys on the server;
-  - checks every request before it uses quota;
-  - serves the built frontend.
+- **Backend** (`backend/`): FastAPI, httpx and Pydantic. It:
+  - **keeps the API keys on the server:** the browser only ever calls `/api`, and provider keys are read from environment variables or `.env`, never sent to the frontend;
+  - **validates requests before they use quota:** ICAO codes, date formats and time ranges (end after start, at most 12 hours) are checked first, and invalid input gets a `422` without calling a provider;
+  - **validates provider responses with Pydantic:** each provider's JSON is parsed into typed models, and `response_model` on every endpoint sends the frontend only the fields it needs. Missing or malformed data becomes a clear error instead of a crash;
+  - **caches airline logos** in memory, so each airline costs one lookup per server run
+  - **reuses one HTTP client** for all provider calls, with a 10-second timeout and connection reuse;
+  - **serves the built frontend** at `/`
 - **Data mode:** the frontend saves the visitor's LIVE/DEMO choice in the browser and sends it with every API request as the `X-Data-Mode` header (`live` or `demo`).
   - The backend loads both data sources: `services/network.py` (real providers) and `services/demo.py` (recorded data). It picks one for each request.
   - Requests without the header are treated as live.
@@ -81,7 +85,7 @@ Without provider keys, the app still runs in DEMO mode.
 
 ### Backend
 
-In `backend/`, copy `.env.example` to `.env` and fill it in. `.env` is git-ignored and is never uploaded by `fastapi deploy`.
+
 
 | Setting | Purpose |
 |---|---|
@@ -102,12 +106,11 @@ The frontend has no provider keys. `src/environments/` holds two settings:
 
 | File | `apiUrl` | Used by |
 |---|---|---|
-| `environment.ts` | `http://127.0.0.1:8000/api` | `npm start` (development) |
-| `environment.prod.ts` | `/api` (same address as the page) | `ng build` (production) |
+| `environment.ts` | `http://127.0.0.1:8000/api` | development
+| `environment.prod.ts` | `/api` (same address as the page) | production 
 
 Both files also hold `googleMapsApiKey`. `main.ts` uses it to load the Maps script before Angular starts.
 
-This key is always visible in the browser, as with every Google Maps web app. In the Google Cloud console, restrict it to your site's addresses (HTTP referrers) and to the Maps JavaScript API.
 
 ## Running locally
 
@@ -120,7 +123,7 @@ uv sync
 uv run fastapi dev
 ```
 
-- API: http://127.0.0.1:8000/api/status
+- API: http://127.0.0.1:8000/api
 - Interactive API documentation: http://127.0.0.1:8000/docs
 - Built frontend, if `backend/dist/` exists: http://127.0.0.1:8000/
 
@@ -133,7 +136,6 @@ npm start
 
 Open http://localhost:4200.
 - The backend allows this address through CORS.
-- Use `localhost`, not `127.0.0.1`, for the frontend address, or the browser will block the API calls.
 
 ## API
 
@@ -157,7 +159,7 @@ Error responses:
 - **502:** provider error or unexpected data
 - **504:** provider timeout
 
-In live mode, airline logos are cached in memory, including "no logo" answers, so each airline is looked up once per server run.
+In live mode, airline logos are cached in memory, so each airline is looked up once per server run.
 
 ## Building and deploying
 
@@ -172,7 +174,6 @@ The backend serves the frontend from `backend/dist/` at `/`.
 npx ng build --output-path backend/dist
 ```
 
-In Git Bash on Windows, prefix the command with `MSYS_NO_PATHCONV=1`.
 
 `backend/dist/` is a snapshot of the frontend at build time. Rebuild it whenever the frontend changes, or the deployed site will show the old version.
 
@@ -184,13 +185,12 @@ In Git Bash on Windows, prefix the command with `MSYS_NO_PATHCONV=1`.
 uv run fastapi deploy
 ```
 
-- The first run asks you to sign in and links the folder to an app. The link is saved in `backend/.fastapicloud/`, which is git-ignored.
 - After changing a setting, deploy again so the app restarts with it.
 - Logs: `uv run fastapi cloud logs`.
 
 ## Demo data
 
-`backend/demo_data/` holds one recorded day for each of these airports:
+`backend/demo_data/` holds a day's departures and arrivals schedule for each of these airports:
 - Dublin (EIDW)
 - London Heathrow (EGLL)
 - Dubai (OMDB)
@@ -209,7 +209,4 @@ uv run python scripts/record_demo_data.py --airports EIDW,EGLL,OMDB,KJFK
 
 This uses real API quota: 3 AeroDataBox calls per airport, plus one logo lookup for each airline not already recorded. Re-running replaces the airports named and keeps the others. The backend loads demo data at startup, so restart it after recording.
 
-## Notes
 
-- **Size warnings:** the production build reports two size warnings. The first-load bundle is about 690 kB uncompressed, against a 500 kB limit. The landing page's styles are about 3 kB, against a 2 kB limit. Neither stops the build.
-- **Tests:** the repository has no unit tests yet. `npm test` runs Karma.
